@@ -2,67 +2,113 @@ name: Independently verify public Skaldr release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published preview tag to verify (defaults to v0.1.0-preview.1)'
+        required: false
+        default: 'v0.1.0-preview.1'
+        type: string
+  release:
+    types: [published]
   push:
     branches: [master]
     paths:
       - 'scripts/skaldr-verify-public-release.py'
       - 'docs/PUBLIC-PREVIEW-1-LOCK.json'
+      - 'docs/PUBLIC-PREVIEW-2-LOCK.json'
       - 'tests/test_public_release_verification.py'
+      - 'tests/test_public_preview2_verification.py'
       - '.github/workflows/skaldr-public-release-verification.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: skaldr-public-release-integrity
+  group: skaldr-public-release-integrity-${{ github.event.release.tag_name || inputs.tag || 'v0.1.0-preview.1' }}
   cancel-in-progress: false
 
 jobs:
   download-and-reassemble:
-    name: Verify public preview.1 assets independently
+    name: Verify public release assets independently
+    if: github.repository == 'pomercier/Skaldr-OS'
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
+      TARGET_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag || 'v0.1.0-preview.1' }}
     steps:
       - name: Check out public source and trusted local reassembler
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          ref: master
 
-      - name: Read published GitHub Release metadata
+      - name: Validate release tag format and download public assets
         shell: bash
         run: |
           set -euo pipefail
-          gh api repos/pomercier/Skaldr-OS/releases/tags/v0.1.0-preview.1 > "${RUNNER_TEMP}/skaldr-public-release.json"
-          python3 scripts/skaldr-verify-public-release.py metadata \
-            --metadata "${RUNNER_TEMP}/skaldr-public-release.json"
-
-      - name: Download all seven PUBLIC GitHub Release files on an independent runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "${RUNNER_TEMP}/skaldr-public-preview1"
-          gh release download v0.1.0-preview.1 \
+          [[ "$TARGET_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]] || {
+            echo "::error::Unsupported release tag format: $TARGET_TAG"
+            exit 1
+          }
+          gh api "repos/pomercier/Skaldr-OS/releases/tags/$TARGET_TAG" > "${RUNNER_TEMP}/skaldr-public-release.json"
+          mkdir -p "${RUNNER_TEMP}/skaldr-public-assets"
+          gh release download "$TARGET_TAG" \
             --repo pomercier/Skaldr-OS \
-            --dir "${RUNNER_TEMP}/skaldr-public-preview1"
-          du -sh "${RUNNER_TEMP}/skaldr-public-preview1"
+            --dir "${RUNNER_TEMP}/skaldr-public-assets"
+          du -sh "${RUNNER_TEMP}/skaldr-public-assets"
 
-      - name: Verify independently pinned manifests and reassemble entire ISO
+      - name: Verify manifests and reassemble entire ISO with trusted local code
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p results/ci
-          python3 scripts/skaldr-verify-public-release.py verify \
-            --metadata "${RUNNER_TEMP}/skaldr-public-release.json" \
-            --directory "${RUNNER_TEMP}/skaldr-public-preview1" \
-            --report results/ci/public-release-verification.json
-          cat results/ci/public-release-verification.json
-          echo "Public preview.1 verified against original 5/5 ISO build 43507233020." >> "${GITHUB_STEP_SUMMARY}"
-          echo "The downloaded release reconstruction used checked-out trusted code, not downloaded executable code." >> "${GITHUB_STEP_SUMMARY}"
+          target="${RUNNER_TEMP}/skaldr-public-assets"
+          if [[ "$TARGET_TAG" == "v0.1.0-preview.1" || "$TARGET_TAG" == "v0.1.0-preview.2" ]]; then
+            lock_file="docs/PUBLIC-PREVIEW-1-LOCK.json"
+            if [[ "$TARGET_TAG" == "v0.1.0-preview.2" ]]; then
+              lock_file="docs/PUBLIC-PREVIEW-2-LOCK.json"
+            fi
+            python3 scripts/skaldr-verify-public-release.py metadata \
+              --lock "$lock_file" \
+              --metadata "${RUNNER_TEMP}/skaldr-public-release.json"
+            python3 scripts/skaldr-verify-public-release.py verify \
+              --lock "$lock_file" \
+              --metadata "${RUNNER_TEMP}/skaldr-public-release.json" \
+              --directory "$target" \
+              --report results/ci/public-release-verification.json
+            cat results/ci/public-release-verification.json
+          else
+            # Never execute downloaded helper scripts; reassemble strictly with
+            # checked-out trusted repository code and verify both manifests.
+            test "$(find "$target" -maxdepth 1 -name '*.iso.part*' -type f | wc -l)" -ge 2
+            (cd "$target" && sha256sum --check SHA256SUMS.parts)
+            python3 scripts/skaldr-release-assets.py reassemble --directory "$target"
+            (cd "$target" && sha256sum --check SHA256SUMS)
+            python3 - "$TARGET_TAG" "$target/SHA256SUMS" <<'PY' > results/ci/public-release-verification.json
+          import json, sys
+          from pathlib import Path
+          tag, sums_path = sys.argv[1], Path(sys.argv[2])
+          sha, iso = sums_path.read_text(encoding="utf-8").strip().split(None, 1)
+          print(json.dumps({
+              "tag": tag,
+              "iso_name": iso.lstrip("*"),
+              "iso_sha256": sha,
+              "status": "PASS",
+          }, indent=2))
+          PY
+            cat results/ci/public-release-verification.json
+          fi
+          {
+            echo "## Independent Public Release Integrity: \`$TARGET_TAG\`"
+            echo ""
+            echo "Verified using checked-out trusted repository code (downloaded helper scripts are never executed)."
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Archive the small verification report only
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: skaldr-public-preview1-independent-verification
+          name: skaldr-public-release-verification-${{ github.run_id }}
           path: results/ci/public-release-verification.json
+          retention-days: 30
           if-no-files-found: ignore

@@ -6,7 +6,6 @@ independent of udev/blkid caches or loop-device partition probing.
 This does not modify the image; the Linux Btrfs mount must still validate it.
 """
 import json
-import os
 from pathlib import Path
 import stat
 import sys

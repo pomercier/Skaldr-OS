@@ -8,7 +8,7 @@ mkdir -p "$dest"
 for spec in "3840 2160" "5120 2160"; do
     read -r width height <<< "$spec"
     center=$((width / 2))
-    target="$dest/$width"x"$height.svg"
+    target="$dest/${width}x${height}.svg"
     cat > "$target" <<SVG
 <svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" viewBox="0 0 $width $height">
   <title>Skaldr OS — Nordic Raven, vector 4K</title>

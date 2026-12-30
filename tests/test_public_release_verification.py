@@ -141,8 +141,10 @@ class PublicReleaseVerificationTests(unittest.TestCase):
 
     def test_workflow_does_not_publish_or_execute_downloaded_helper(self):
         workflow = WORKFLOW.read_text()
-        self.assertIn("gh release download v0.1.0-preview.1", workflow)
+        self.assertIn("default: 'v0.1.0-preview.1'", workflow)
+        self.assertIn('gh release download "$TARGET_TAG"', workflow)
         self.assertIn("scripts/skaldr-verify-public-release.py verify", workflow)
+        self.assertIn("scripts/skaldr-release-assets.py reassemble", workflow)
         self.assertIn("permissions:\n  contents: read", workflow)
         for prohibited in ("gh release create", "git push", "contents: write"):
             self.assertNotIn(prohibited, workflow)

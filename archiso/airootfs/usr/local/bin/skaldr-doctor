@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Read-only Skaldr OS health check; prints a human summary or machine-readable JSON."""
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess

@@ -41,9 +41,26 @@ class AutoPreviewGateTests(unittest.TestCase):
 
     def test_never_auto_promotes_stable_or_release_mode(self):
         source = WORKFLOW.read_text()
+        self.assertNotIn("false &&", source)
+        self.assertIn('Current bootloader: ', source)
+        self.assertIn('Skaldr: installed native Arch package ai.storyteller.artcraft-launcher 0.21.3-1', source)
         self.assertIn('inputs.get("release_mode", "false")', source)
         self.assertIn("gh workflow run skaldr-release.yml", source)
         self.assertIn("--field stable=false", source)
+
+    def test_all_workflows_use_node24_actions(self):
+        deprecated = (
+            "actions/checkout@v4",
+            "actions/upload-artifact@v4",
+            "actions/download-artifact@v4",
+            "actions/setup-python@v5",
+        )
+        workflows = sorted((ROOT / ".github/workflows").glob("*.yml"))
+        self.assertGreaterEqual(len(workflows), 10)
+        for path in workflows:
+            text = path.read_text(encoding="utf-8")
+            for legacy in deprecated:
+                self.assertNotIn(legacy, text, f"{path.name} still references {legacy}")
 
 
 if __name__ == "__main__":

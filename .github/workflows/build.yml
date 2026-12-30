@@ -59,6 +59,9 @@ on:
       - 'tests/test_release_assets.py'
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: desktop-iso-${{ inputs.release_mode && 'release-candidate' || 'development' }}-${{ github.ref }}
   cancel-in-progress: false
@@ -66,6 +69,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -86,7 +90,7 @@ jobs:
 
       - name: Checkout complete Skaldr OS repository history
         id: clone
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -134,6 +138,34 @@ jobs:
           useradd builder -m
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
           chmod -R a+rw .
+
+      - name: Build reusable quickemu package once for VM matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .skaldr-quickemu-pkg
+          for attempt in 1 2 3; do
+            rm -rf /tmp/quickemu-aur
+            if sudo -u builder git clone --depth 1 https://aur.archlinux.org/quickemu.git /tmp/quickemu-aur; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Failed to clone quickemu AUR package after 3 attempts"
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
+          (cd /tmp/quickemu-aur && sudo -H -E -u builder makepkg --nodeps --noconfirm)
+          cp -- /tmp/quickemu-aur/quickemu-*.pkg.tar.zst .skaldr-quickemu-pkg/
+          ls -lh .skaldr-quickemu-pkg/
+
+      - name: Upload shared quickemu package for VM matrix
+        uses: actions/upload-artifact@v7
+        with:
+          name: skaldr-quickemu-pkg-${{ inputs.release_mode && 'release-candidate' || 'x86_64' }}-${{ steps.date.outputs.builddate }}
+          path: .skaldr-quickemu-pkg/quickemu-*.pkg.tar.zst
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Rebuild Calamares against current Boost libraries
         shell: bash
@@ -197,21 +229,67 @@ jobs:
             --iso-dir out/desktop \
             --output out/desktop/iso-audit.json
 
+      - name: Publish build summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          audit = json.loads(Path("out/desktop/iso-audit.json").read_text(encoding="utf-8"))
+          meta = json.loads(Path("build/archiso/airootfs/usr/share/skaldr/build.json").read_text(encoding="utf-8"))
+          cal_sha = Path("out/desktop/calamares-source.sha").read_text(encoding="utf-8").strip()
+          pkg_files = sorted(Path("out/desktop").glob("*.pkgs.txt"))
+          kernel = "unknown"
+          artcraft = "not-found"
+          if pkg_files:
+              for line in pkg_files[0].read_text(encoding="utf-8").splitlines():
+                  if line.startswith("linux-cachyos "):
+                      kernel = line.split()[1]
+                  elif line.startswith("ai.storyteller.artcraft-launcher "):
+                      artcraft = line.split()[1]
+          mode = "release-mode (test-only)" if not meta.get("development", True) else "development preview"
+          lines = [
+              "## Skaldr OS ISO Build Summary",
+              "",
+              "| Field | Value |",
+              "| :--- | :--- |",
+              f"| Mode | `{mode}` |",
+              f"| Skaldr version | `{meta.get('version', 'unknown')}` |",
+              f"| Source commit | `{meta.get('git_revision', os.environ.get('GITHUB_SHA', ''))}` |",
+              f"| Calamares commit | `{cal_sha}` |",
+              f"| Kernel (`linux-cachyos`) | `{kernel}` |",
+              f"| ArtCraft Arch package | `{artcraft}` |",
+              f"| ISO file | `{audit['iso_file']}` |",
+              f"| Measured ISO size | `{audit['iso_size_mib']} MiB` ({audit['iso_size_bytes']} bytes) |",
+              f"| Manifest entries | `{audit['manifest_package_count']}` |",
+              f"| ISO SHA-256 | `{audit.get('sha256_from_build_manifest', 'missing')}` |",
+              "",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+              handle.write("\n".join(lines) + "\n")
+          PY
+
       - name: Upload ISO to artifacts
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: skaldr-os-${{ inputs.release_mode && 'release-candidate' || 'x86_64' }}-${{ steps.date.outputs.builddate }}
           path: out/desktop/*
           # The ISO is already SquashFS-compressed. Avoid expensive ZIP
           # recompression of a multi-gigabyte build on every CI run.
           compression-level: 0
+          retention-days: 14
           # An absent output must fail the build instead of leaving a green
           # job with no ISO for the independent QEMU installation matrix.
           if-no-files-found: error
+
   quicktest:
     name: Testing (${{ matrix.bootloader }} / ${{ matrix.filesystem }})
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     needs: build
     container:
       image: archlinux:base-devel
@@ -219,9 +297,8 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      # Begin with representative installation smoke tests. Expand to the full
-      # bootloader/filesystem matrix after these prove that the live desktop
-      # can reach Calamares. This remains a real installer test, not a mock.
+      # Representative installation smoke tests covering UEFI (GRUB, Limine,
+      # rEFInd, systemd-boot) plus legacy BIOS live and BIOS GRUB installation.
       matrix:
         include:
           - bootloader: grub
@@ -245,7 +322,7 @@ jobs:
             filesystem: ext4
             firmware: bios
     steps:
-      - name: Clone CachyOS-Live-ISO
+      - name: Clone Skaldr OS
         id: clone
         uses: actions/checkout@v6
 
@@ -268,21 +345,18 @@ jobs:
             sleep $((attempt * 10))
           done
 
-      - name: Create build user
-        id: user
-        run: |
-          useradd builder -m
-          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          chmod -R a+rw .
+      - name: Download prebuilt quickemu package
+        uses: actions/download-artifact@v8
+        with:
+          name: skaldr-quickemu-pkg-${{ inputs.release_mode && 'release-candidate' || 'x86_64' }}-${{ needs.build.outputs.builddate }}
+          path: /tmp/quickemu-pkg
 
-      - name: Build quickemu
+      - name: Install shared quickemu package
         id: quickemu
+        shell: bash
         run: |
-          sudo -u builder git clone https://aur.archlinux.org/quickemu.git
-          cd quickemu
-          sudo -H -E -u builder makepkg --syncdeps --noconfirm
-          pacman -U --noconfirm quickemu*.pkg.tar.zst
-          cd ..
+          set -euo pipefail
+          pacman -U --noconfirm /tmp/quickemu-pkg/quickemu-*.pkg.tar.zst
 
       - name: Clone quicktest
         id: clone-quicktest
@@ -293,10 +367,10 @@ jobs:
 
       - name: Download ISO
         id: download
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
+          name: skaldr-os-${{ inputs.release_mode && 'release-candidate' || 'x86_64' }}-${{ needs.build.outputs.builddate }}
           path: machines/cachyos-dailylive
-          merge-multiple: true
 
       - name: Run quicktest
         id: quicktest
@@ -313,15 +387,20 @@ jobs:
           trap 'kill "$serial_pid" 2>/dev/null || :; mkdir -p results/ci; cp "$log_file" results/ci/installer-serial.log || :' EXIT
           if [ "${{ matrix.firmware }}" = "bios" ]; then
             # Legacy firmware is required by both the live smoke test and
-            # the new real GRUB/ext4 BIOS installation test.
+            # the real GRUB/ext4 BIOS installation test.
             printf '\nboot="legacy"\n' >> machines/cachyos-dailylive.conf
           fi
           if [ "${{ matrix.bootloader }}" = "bios" ]; then
             ./quicktest/quicktest test_live_bios cachyos dailylive
           else
             ./quicktest/quicktest test_install_calamares cachyos dailylive
-            # The GUI alone is not proof that target packages and policies
-            # were installed; preserve the mandatory serial assertions.
+            # The GUI alone is not proof that target packages, requested
+            # bootloader, requested filesystem and policies were installed;
+            # preserve mandatory fail-closed serial assertions.
+            expected_loader="${{ matrix.bootloader == 'grub-bios' && 'grub' || matrix.bootloader }}"
+            grep -Fq "Current bootloader: ${expected_loader}" "$log_file"
+            grep -Fq "Current filesystem: ${{ matrix.filesystem }}" "$log_file"
+            grep -Fq "Skaldr: installed native Arch package ai.storyteller.artcraft-launcher 0.21.3-1" "$log_file"
             grep -Fq "Skaldr target packages and system preferences installed" "$log_file"
             grep -Fq "Skaldr login wallpaper configured." "$log_file"
             if [ "${{ matrix.filesystem }}" = "btrfs" ]; then
@@ -330,10 +409,6 @@ jobs:
             if [ "${{ matrix.bootloader }}" = "limine" ]; then
               # The installed Btrfs VM must have a verified Skaldr boot group,
               # not merely a working old CachyOS fallback.
-              # If the refreshed Skaldr image differs from its rooted legacy
-              # fallback, retain the existing bootable candidate rather than
-              # aborting Calamares after disk partitioning. The cold-boot and
-              # Btrfs rollback tests below still must succeed.
               grep -Eq 'Skaldr: Limine menu reconciliation: (legacy-duplicate-removed|already-skaldr|legacy-preserved-rootless|legacy-preserved-verified-skaldr)' "$log_file"
               if grep -Fq 'Skaldr: Limine menu reconciliation: legacy-preserved-rootless' "$log_file"; then
                 grep -Fq 'Skaldr: preserving rooted legacy Limine fallback' "$log_file"
@@ -349,6 +424,7 @@ jobs:
           QT_NOTIFY: "false"
           QT_OPEN_RESULTS: "false"
           QT_QUICKGET_SKIP: "true"
+          QT_SCALE_COMMAND: "magick"
           QT_TESTCASES_DIR: "./testcases"
           QUICKEMU_DISPLAY: "none"
           QUICKEMU_VM_DIR: "./machines"
@@ -368,24 +444,26 @@ jobs:
       - name: Upload results to artifacts
         id: upload-results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: skaldr-os-test-results-${{needs.build.outputs.builddate}}-${{ matrix.bootloader }}-${{ matrix.filesystem }}
           path: results/*
+          retention-days: 30
 
   preview_assets:
     name: Verify full-size ISO preview reconstruction
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: [build, quicktest]
     permissions:
       contents: read
       actions: read
     steps:
       - name: Checkout validated Skaldr sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Download this run's exact ISO and original checksum
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: skaldr-os-${{ inputs.release_mode && 'release-candidate' || 'x86_64' }}-${{ needs.build.outputs.builddate }}
           path: ci-artifacts
@@ -411,7 +489,7 @@ jobs:
 
       - name: Store proof and reassembly instructions (no duplicate ISO)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: skaldr-preview-verification-${{ needs.build.outputs.builddate }}
           path: |
@@ -419,4 +497,6 @@ jobs:
             release-assets/SHA256SUMS.parts
             release-assets/ASSEMBLE.txt
             release-assets/reassemble-skaldr-iso.py
+            release-assets/reassemble-skaldr-iso.sh
+          retention-days: 30
           if-no-files-found: warn

@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           pacman -Syu --noconfirm --needed git linux mkinitcpio busybox btrfs-progs util-linux qemu-system-x86 grub xorriso mtools dosfstools edk2-ovmf limine
       - name: Check out Skaldr sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Verify direct, GRUB and Limine Btrfs root boots
         shell: bash
         env:
@@ -38,8 +38,9 @@ jobs:
           bash scripts/skaldr-qemu-root-recovery-smoke.sh
       - name: Preserve isolated QEMU serial evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: skaldr-qemu-root-recovery-serial
           path: results/qemu-root-recovery/*.log
+          retention-days: 30
           if-no-files-found: warn

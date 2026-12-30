@@ -1,7 +1,9 @@
 name: Synchronize CachyOS upstream
 on:
   schedule:
-    - cron: '15 23 * * *'
+    # Weekly Monday sync avoids daily red alert fatigue when upstream refactors
+    # require manual arbitration; workflow_dispatch stays available on demand.
+    - cron: '15 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -16,9 +18,10 @@ jobs:
   synchronize:
     name: Merge official CachyOS changes into the only permanent branch
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout Skaldr OS
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: master
           fetch-depth: 0
@@ -57,12 +60,33 @@ jobs:
           if git merge-base --is-ancestor "cachyos/$UPSTREAM_BRANCH" HEAD; then
             echo "Already up to date with upstream."
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## CachyOS Upstream Sync"
+              echo "Already up to date with \`cachyos/$UPSTREAM_BRANCH\`."
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           if ! git merge --no-edit --no-ff \
             -m "Merge upstream CachyOS $UPSTREAM_BRANCH into Skaldr OS" \
             "cachyos/$UPSTREAM_BRANCH"; then
-            git status --short || true
+            conflict_status="$(git status --short || true)"
+            pending_commits="$(git log --oneline "HEAD..cachyos/$UPSTREAM_BRANCH" | head -n 30 || true)"
+            {
+              echo "## CachyOS Upstream Merge Conflict — Manual Arbitration Required"
+              echo ""
+              echo "No files were pushed and no temporary branch was created."
+              echo ""
+              echo "### Pending upstream commits (\`HEAD..cachyos/$UPSTREAM_BRANCH\`)"
+              echo '```text'
+              printf '%s\n' "$pending_commits"
+              echo '```'
+              echo ""
+              echo "### Conflicting / modified paths"
+              echo '```text'
+              printf '%s\n' "$conflict_status"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$conflict_status"
             git merge --abort || true
             echo "::error::Upstream merge conflict; manual arbitration is required. No files were pushed and no new branch was created."
             exit 1

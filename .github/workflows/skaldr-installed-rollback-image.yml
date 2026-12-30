@@ -29,7 +29,7 @@ jobs:
           set -euo pipefail
           pacman -Syu --noconfirm --needed git python qemu-img btrfs-progs util-linux systemd
       - name: Check out Skaldr source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Exercise offline rollback on a synthetic GPT/Btrfs QCOW2 file
         shell: bash
         env:

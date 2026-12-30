@@ -1,9 +1,6 @@
 """Safety-focused unit tests for opt-in Skaldr controls."""
 from pathlib import Path
-import json
-import os
 import runpy
-import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch

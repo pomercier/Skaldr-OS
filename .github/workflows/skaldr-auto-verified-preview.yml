@@ -22,7 +22,6 @@ concurrency:
 jobs:
   gate-and-dispatch:
     if: >-
-      false &&
       github.repository == 'pomercier/Skaldr-OS' &&
       ((github.event_name == 'workflow_run' &&
         (github.event.workflow_run.event == 'push' ||
@@ -39,7 +38,7 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id }}
     steps:
       - name: Checkout current trusted default branch and its full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: master
           fetch-depth: 0
@@ -118,7 +117,9 @@ jobs:
           assert all(job['conclusion']=='success' for job in jobs)
           print('Verified 8/8 real ISO construction, installation and reconstruction jobs.')
           PY
-          source_run="$(gh run list --repo "$REPO" --workflow skaldr-checks.yml             --commit "$SOURCE_SHA" --status success --json databaseId             --jq '.[0].databaseId // empty')"
+          source_run="$(gh run list --repo "$REPO" --workflow skaldr-checks.yml \
+            --commit "$SOURCE_SHA" --status success --json databaseId \
+            --jq '.[0].databaseId // empty')"
           test -n "$source_run" || {
             echo "::error::No passing regression tests for exact ISO source."
             exit 1
@@ -132,12 +133,21 @@ jobs:
           set -euo pipefail
           for flavor in grub-ext4 limine-btrfs grub-bios-ext4 refind-ext4 systemd-boot-ext4; do
             mkdir -p "$RUNNER_TEMP/$flavor"
-            gh run download "$RUN_ID" --repo "$REPO"               --pattern "skaldr-os-test-results-*-$flavor"               --dir "$RUNNER_TEMP/$flavor"
+            gh run download "$RUN_ID" --repo "$REPO" \
+              --pattern "skaldr-os-test-results-*-$flavor" \
+              --dir "$RUNNER_TEMP/$flavor"
           done
           python3 - <<'PY'
           import os
           from pathlib import Path
           base=Path(os.environ['RUNNER_TEMP'])
+          expected_loaders = {
+              'grub-ext4': 'grub',
+              'limine-btrfs': 'limine',
+              'grub-bios-ext4': 'grub',
+              'refind-ext4': 'refind',
+              'systemd-boot-ext4': 'systemd-boot',
+          }
           for flavor in ('grub-ext4', 'limine-btrfs', 'grub-bios-ext4', 'refind-ext4', 'systemd-boot-ext4'):
               files=list((base/flavor).rglob('installer-serial.log'))
               logs=list((base/flavor).rglob('quicktest.log'))
@@ -145,6 +155,8 @@ jobs:
               serial=files[0].read_text(errors='replace')
               quick=logs[0].read_text(errors='replace')
               required_serial=(
+                  'Current bootloader: ' + expected_loaders[flavor],
+                  'Skaldr: installed native Arch package ai.storyteller.artcraft-launcher 0.21.3-1',
                   'Skaldr target packages and system preferences installed',
                   'Skaldr login wallpaper configured.',
               )
@@ -172,11 +184,7 @@ jobs:
               if flavor=='grub-bios-ext4':
                   assert 'Boot actual Syslinux live ISO through legacy BIOS' in quick
                   assert 'Log into the installed Plasma session with the test account' in quick
-              # Quicktest can record a negative OCR probe for
-              # "Installation Failed" during an otherwise successful install.
-              # The actual completion marker, cold boot and KDE assertions
-              # above are the authoritative evidence.
-              print('VERIFIED:',flavor,'install, cold boot, KDE GUI and target packages')
+              print('VERIFIED:',flavor,'install, bootloader, cold boot, KDE GUI and target packages')
           PY
 
       - name: Request a unique public preview from the proven ISO
@@ -203,5 +211,8 @@ jobs:
             echo "::notice::Release $tag already exists."
             exit 0
           fi
-          gh workflow run skaldr-release.yml --repo "$REPO" --ref master             --field version="$tag"             --field stable=false             --field source_sha="$SOURCE_SHA"
+          gh workflow run skaldr-release.yml --repo "$REPO" --ref master \
+            --field version="$tag" \
+            --field stable=false \
+            --field source_sha="$SOURCE_SHA"
           echo "Requested verified public ISO release $tag from run $RUN_ID"

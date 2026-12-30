@@ -1,5 +1,4 @@
 """Regression checks for Skaldr's KDE-only branding and release defaults."""
-import json
 from pathlib import Path
 import shutil
 import struct

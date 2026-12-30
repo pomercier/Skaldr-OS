@@ -10,7 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/skaldr-verify-public-release.py"
 LOCK = ROOT / "docs/PUBLIC-PREVIEW-2-LOCK.json"
-WORKFLOW = ROOT / ".github/workflows/skaldr-preview2-public-verification.yml"
+WORKFLOW = ROOT / ".github/workflows/skaldr-public-release-verification.yml"
 CODE = runpy.run_path(str(SCRIPT), run_name="preview2_unit_test")
 Error = CODE["ReleaseVerificationError"]
 verify_lock = CODE["validate_lock"]
@@ -149,12 +149,12 @@ class PreviewTwoReleaseIntegrityTests(unittest.TestCase):
     def test_release_event_verifies_exact_tag_without_publishing(self):
         script = WORKFLOW.read_text()
         self.assertIn("types: [published]", script)
-        self.assertIn("github.event.release.tag_name == 'v0.1.0-preview.2'", script)
+        self.assertIn('"$TARGET_TAG" == "v0.1.0-preview.2"', script)
         self.assertIn("docs/PUBLIC-PREVIEW-2-LOCK.json", script)
         self.assertIn("gh release download", script)
         self.assertIn("scripts/skaldr-verify-public-release.py verify", script)
         self.assertIn("permissions:\n  contents: read", script)
-        self.assertIn("actions/checkout@v4", script)
+        self.assertIn("actions/checkout@v6", script)
         for forbidden in ("gh release create", "gh release upload", "git push",
                           "contents: write", "gh workflow run"):
             self.assertNotIn(forbidden, script)

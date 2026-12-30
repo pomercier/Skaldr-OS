@@ -15,6 +15,7 @@ jobs:
   scratch-snapshot:
     name: Disposable Btrfs / Snapper recovery
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -26,7 +27,7 @@ jobs:
           pacman -Syu --noconfirm --needed git btrfs-progs snapper util-linux
 
       - name: Check out Skaldr sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Verify disposable filesystem snapshot and independent recovery
         shell: bash

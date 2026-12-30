@@ -15,9 +15,10 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Test fail-closed evidence logic
@@ -42,8 +43,9 @@ jobs:
               output.write('\n'.join(summary) + '\n')
           PY
       - name: Preserve the report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: skaldr-release-readiness
           path: results/ci/release-readiness.json
+          retention-days: 30
           if-no-files-found: error
