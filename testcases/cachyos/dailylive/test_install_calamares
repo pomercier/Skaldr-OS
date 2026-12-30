@@ -341,19 +341,16 @@ function test_installed_artcraft_launcher() {
           "${TEST_FILESYSTEM:-}" != "ext4" ]]; then
         return 0
     fi
-    qt_echo "Verify installed official ArtCraft AppImage checksum in the real guest"
+    qt_echo "Verify installed official ArtCraft native Arch package checksum in the real guest"
     qt_send_key_combo "alt-f4"
     qt_wait_for_seconds 2
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
-    # --diagnose computes the official SHA-256 against /opt/skaldr/artcraft,
-    # rather than treating a .desktop file or an AppImage icon as success.
+    # --diagnose verifies pacman ownership and computes the official SHA-256
+    # of /usr/bin/artcraft-launcher rather than trusting a .desktop icon.
     qt_send_string_return "konsole --hold -e /usr/local/bin/skaldr-artcraft --diagnose"
-    # Actual GitHub Actions screenshots in runs 44777785711 (attempts 1
-    # and 2) show the SHA-256 verified terminal, but OCR misreads the very
-    # small "Bundled AppImage" label as "Bundled AppInag". Both phrases
-    # below are consistently legible in 15 consecutive archived frames and
-    # are emitted only AFTER the app's full SHA-256 digest matches.
+    # Both phrases below are emitted only AFTER pacman ownership and the
+    # binary's full SHA-256 digest match.
     # Preserve this installed-guest integrity check and the native GUI test.
     qt_wait_for_text "$FUNCNAME" "executable verified" 15 5
     qt_wait_for_text "$FUNCNAME" "GUI startup not tested" 8 4
@@ -365,17 +362,16 @@ function test_installed_artcraft_launcher() {
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "skaldr-artcraft"
-    # Actual installed-disk GRUB (UEFI + BIOS) screens in run 46063658364
-    # show a native ArtCraft catalog and genuine "AniCraft" card.
-    # Tesseract misreads the stylized title as "AnIiCraft" across screenshots
-    # 0053-0063. Its independent card descriptor "2D vector animation" is
+    # Actual installed-disk GRUB (UEFI + BIOS) screens show a native ArtCraft
+    # catalog and genuine "AniCraft" card. Tesseract can misread the stylized
+    # title, whereas its independent card descriptor "2D vector animation" is
     # legible along with "ARTCRAFT" and the install availability badge.
     # This must still follow the real guest SHA-256 diagnostic and GUI launch.
     qt_wait_for_text "$FUNCNAME" "ARTCRAFT" 12 5
     qt_wait_for_text "$FUNCNAME" "2D vector animation" 10 5
     qt_wait_for_text "$FUNCNAME" "AVAILABLE TO INSTALL" 10 5
     qt_screenshot_ppm "$FUNCNAME"
-    qt_echo "PASS: installed ArtCraft AppImage SHA-256 and native catalog GUI"
+    qt_echo "PASS: installed ArtCraft native Arch package SHA-256 and native catalog GUI"
 }
 
 function test_installed_btrfs_snapshot_rollback() {

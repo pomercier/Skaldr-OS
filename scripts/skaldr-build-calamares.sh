@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# Rebuild official CachyOS Calamares against current Boost libraries.
+# Rebuild official CachyOS Calamares against the current Arch Boost ABI.
 # Temporary local package repository is used during ISO creation only.
 set -euo pipefail
 
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$repo/.skaldr-calamares-build"
 local_repo="$repo/.skaldr-local"
-pkgbuild_revision="a7b305845d9f530db134d8a2cf94220e737beb9d"
-# CachyOS force-pushes cachyos-staging: pinning a transient SHA here causes
-# makepkg to fail with "unable to read tree" after upstream history rewrites.
-# Resolve the source directly from the official live branch on EVERY build,
-# then record/verify the exact commit that makepkg actually used. This makes
-# the external source auditable while keeping the installer rebuild functional.
-calamares_branch="cachyos-staging"
+pkgbuild_revision="3a5a8b48aec0004aad7c617ec50259c61729fd98"
+# Resolve the source directly from the official CachyOS Calamares branch on
+# EVERY build, then record/verify the exact commit that makepkg actually used.
+# This makes the external source auditable while keeping the installer rebuild
+# aligned with upstream CachyOS-Live-ISO (cachyos-calamares).
+calamares_branch="cachyos"
 calamares_upstream="https://github.com/CachyOS/cachyos-calamares.git"
 
-# Require exactly one installer package, matching the pinned local rebuild.
-installer_packages="$(grep -E '^cachyos-calamares-' "$repo/archiso/packages_desktop.x86_64" || true)"
-if [[ "$installer_packages" != "cachyos-calamares-staging" ]]; then
-    echo "ISO Calamares package selection does not match the pinned staging rebuild" >&2
+# Require exactly one installer package, matching the pinned official rebuild.
+installer_packages="$(grep -E '^cachyos-calamares($|-)' "$repo/archiso/packages_desktop.x86_64" || true)"
+if [[ "$installer_packages" != "cachyos-calamares" ]]; then
+    echo "ISO Calamares package selection does not match the official cachyos-calamares rebuild" >&2
     exit 1
 fi
 
 command -v makepkg >/dev/null || { echo "makepkg is required" >&2; exit 1; }
 command -v repo-add >/dev/null || { echo "repo-add (pacman-contrib) is required" >&2; exit 1; }
+command -v readelf >/dev/null || { echo "readelf (binutils) is required to verify Boost ABI" >&2; exit 1; }
 command -v git >/dev/null || { echo "git is required to verify Calamares source" >&2; exit 1; }
 mkdir -p "$work" "$local_repo"
 expected_revision=""
@@ -33,25 +33,24 @@ for attempt in 1 2 3; do
     sleep "$((attempt * 5))"
 done
 [[ "$expected_revision" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "Could not resolve the official Calamares staging revision" >&2
+    echo "Could not resolve the official Calamares branch revision" >&2
     exit 1
 }
-echo "Official Calamares staging commit before build: $expected_revision"
+echo "Official Calamares ($calamares_branch) commit before build: $expected_revision"
 curl --fail --location --silent --show-error --retry 3 \
-  "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/$pkgbuild_revision/cachyos-calamares-staging/PKGBUILD" \
+  "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/$pkgbuild_revision/cachyos-calamares/PKGBUILD" \
   -o "$work/PKGBUILD"
 
-grep -q '^pkgname=cachyos-calamares-staging$' "$work/PKGBUILD"
-grep -q '^pkgrel=3$' "$work/PKGBUILD"
-grep -q '#branch=cachyos-staging' "$work/PKGBUILD"
-# Preserve official #branch= selection rather than using an obsolete commit
-# hash after a CachyOS force-push; source identity is checked AFTER makepkg.
-sed -i 's/^pkgrel=3$/pkgrel=3.1/' "$work/PKGBUILD"
+grep -q '^pkgname=cachyos-calamares$' "$work/PKGBUILD"
+grep -q '^pkgrel=10$' "$work/PKGBUILD"
+grep -q '#branch=cachyos' "$work/PKGBUILD"
+# Bump pkgrel slightly so [skaldr-local] takes precedence over the prebuilt
+# upstream package whenever Arch bumps boost-libs ahead of CachyOS mirrors.
+sed -i 's/^pkgrel=10$/pkgrel=10.1/' "$work/PKGBUILD"
 # A previous experimental BootLoaderModel model-reset patch is intentionally
 # QUARANTINED: actual BIOS CI builds lost bootloader model entries and could
-# not advance from partitioning. The last proven 6/6 BIOS VM qualification
-# used the official unpatched model. Rebuild that upstream source unchanged,
-# retaining its pinned/verified commit and full VM acceptance tests.
+# not advance from partitioning. Rebuild official upstream source unchanged,
+# retaining its verified commit and full VM acceptance tests.
 echo "Building official CachyOS Calamares branch $calamares_branch against current Boost"
 
 # Build the installer for portable x86-64 regardless of the GitHub runner CPU.
@@ -65,10 +64,15 @@ CFLAGS+=" -march=x86-64 -mtune=generic"
 CXXFLAGS+=" -march=x86-64 -mtune=generic"
 MAKEPKG_PORTABLE
 
+jobs="$(nproc 2>/dev/null || echo 2)"
+if (( jobs > 4 )); then
+    jobs=4
+fi
+
 (
   cd "$work"
-  export MAKEFLAGS="-j2"
-  export CMAKE_BUILD_PARALLEL_LEVEL=2
+  export MAKEFLAGS="-j$jobs"
+  export CMAKE_BUILD_PARALLEL_LEVEL="$jobs"
   makepkg --config "$work/skaldr-makepkg.conf" --syncdeps --noconfirm --needed --cleanbuild
 )
 actual_revision="$(git -C "$work/src/calamares" rev-parse HEAD)"
@@ -78,19 +82,33 @@ actual_revision="$(git -C "$work/src/calamares" rev-parse HEAD)"
 }
 printf '%s\n' "$actual_revision" > "$local_repo/calamares-source.sha"
 echo "PASS: exact Calamares source commit $actual_revision verified and recorded"
-packages=("$work"/cachyos-calamares-staging-*.pkg.tar.zst)
+packages=("$work"/cachyos-calamares-*.pkg.tar.zst)
 [[ -f "${packages[0]}" ]] || { echo "No rebuilt Calamares package found" >&2; exit 1; }
 cp -- "${packages[0]}" "$local_repo/"
 repo-add "$local_repo/skaldr-local.db.tar.gz" "$local_repo/$(basename "${packages[0]}")"
 [[ -e "$local_repo/skaldr-local.db" ]] || { echo "Local repository index is missing" >&2; exit 1; }
 
-# Verify package's ELF contents, including dynamically linked C++ modules.
-# Do not fake ABI compatibility by symlinking Boost 1.92 to Boost 1.91.
+# Dynamically verify ELF contents against the container's current Boost Python
+# SONAME. Never fake ABI compatibility with symlinks or rely on hardcoded versions.
+boost_soname="$(find /usr/lib -maxdepth 1 -type f -name 'libboost_python*.so.*' -printf '%f\n' | sort -u)"
+[[ -n "$boost_soname" && "$(printf '%s\n' "$boost_soname" | wc -l)" -eq 1 ]] || {
+    echo "Expected a unique installed Boost Python SONAME, found: $boost_soname" >&2
+    exit 1
+}
 inspector="$work/abi-inspection"
+rm -rf "$inspector"
 mkdir -p "$inspector"
 bsdtar -xf "${packages[0]}" -C "$inspector"
-if grep -r -a -l 'libboost_python314.so.1.91.0' "$inspector/usr" >/dev/null; then
-    echo "Rebuilt Calamares still references the obsolete Boost 1.91 ABI" >&2
+linked_boost="$(find "$inspector/usr" -type f \( -name '*.so*' -o -perm /111 \) -exec readelf -d {} + 2>/dev/null \
+    | sed -n 's/.*Shared library: \[\(libboost_python[^]]*\)\].*/\1/p' | sort -u || true)"
+[[ -n "$linked_boost" ]] || {
+    echo "Rebuilt Calamares did not link against any libboost_python SONAME" >&2
     exit 1
-fi
-echo "Calamares local rebuild ready: $(basename "${packages[0]}")"
+}
+while IFS= read -r needed; do
+    if [[ "$needed" != "$boost_soname" ]]; then
+        echo "Rebuilt Calamares links mismatched Boost ABI: $needed (expected $boost_soname)" >&2
+        exit 1
+    fi
+done <<< "$linked_boost"
+echo "Calamares local rebuild ready ($boost_soname): $(basename "${packages[0]}")"

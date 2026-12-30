@@ -1,3 +1,4 @@
+ai.storyteller.artcraft-launcher
 alacritty
 alsa-utils
 amd-ucode
@@ -19,7 +20,7 @@ brltty
 btrfs-assistant
 btrfs-progs
 cachy-chroot
-cachyos-calamares-staging
+cachyos-calamares
 cachyos-drm-awaiter
 cachyos-fish-config
 cachyos-hooks

@@ -175,12 +175,12 @@ run_build() {
     mkdir -p ${work_dir}
     cp -r archiso ${work_dir}/archiso
 
-    # CI-local package takes priority ONLY in staged mkarchiso pacman.conf.
+    # Build-only local package repository: holds the CI-rebuilt Calamares
+    # (when SKALDR_CALAMARES_REPO is set) and the verified ArtCraft Arch package.
+    local skaldr_local_repo="${SKALDR_CALAMARES_REPO:-${work_dir}/skaldr-local-repo}"
+    [[ "${skaldr_local_repo}" = /* ]] || die "Local build repo path must be absolute"
     if [[ -n "${SKALDR_CALAMARES_REPO:-}" ]]; then
-        [[ "${SKALDR_CALAMARES_REPO}" = /* ]] || die "Calamares repo path must be absolute"
         [[ -s "${SKALDR_CALAMARES_REPO}/skaldr-local.db.tar.gz" ]] || die "Calamares repo database missing"
-        python3 "${src_dir}/scripts/skaldr-stage-calamares-repo.py" \
-            "${work_dir}/archiso/pacman.conf" "${SKALDR_CALAMARES_REPO}"
     fi
 
     # Generate the build identity inside the staging tree, not the Git source.
@@ -192,7 +192,9 @@ run_build() {
     install -Dm644 "${src_dir}/assets/skaldr-logo.svg" \
         "${work_dir}/archiso/airootfs/usr/share/pixmaps/skaldr-logo.svg"
     python3 "${src_dir}/scripts/skaldr-make-boot-splash.py" "${work_dir}/archiso"
-    bash "${src_dir}/scripts/skaldr-stage-artcraft.sh" "${work_dir}/archiso/airootfs"
+    bash "${src_dir}/scripts/skaldr-stage-artcraft.sh" "${work_dir}/archiso/airootfs" "${skaldr_local_repo}"
+    python3 "${src_dir}/scripts/skaldr-stage-calamares-repo.py" \
+        "${work_dir}/archiso/pacman.conf" "${skaldr_local_repo}"
     sed -i "s/^iso_version=.*/iso_version=\"${skaldr_iso_version}\"/" "${work_dir}/archiso/profiledef.sh"
     iso_file="skaldr-${skaldr_iso_version}-x86_64.iso"
 

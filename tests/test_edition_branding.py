@@ -337,20 +337,23 @@ branding: cachyos
 
     def test_artcraft_bundled_with_pinned_hash_and_no_web_fallback(self):
         stage = (REPO / "scripts/skaldr-stage-artcraft.sh").read_text()
-        self.assertIn("0218089916d60b4d288825d1542f13cb2ca5fb691418f4102201f43a84d1be7b",
+        self.assertIn("76ea267f292be4ce0b73bee958efd28e520523c1193ee9f79c6db5643309cabe",
+                      stage)
+        self.assertIn("1445e91336979f03e57a7c187224da0cf3ba1cb9d3d8a2b9206d32d21637f07f",
                       stage)
         self.assertIn("sha256sum --check --status", stage)
         for name in ("LICENSE-APACHE", "LICENSE-MIT", "NOTICE"):
             self.assertIn(name, stage)
         launch = (ROOT / "usr/local/bin/skaldr-artcraft").read_text()
+        self.assertIn('app="/usr/bin/artcraft-launcher"', launch)
         self.assertIn('"$app" "$@"', launch)
         self.assertIn('exit "$result"', launch)
-        self.assertIn('APPIMAGE_EXTRACT_AND_RUN=1', launch)
+        self.assertNotIn("APPIMAGE_EXTRACT_AND_RUN", launch)
         self.assertIn('--diagnose', launch)
         self.assertNotIn("xdg-open", launch)
         self.assertNotIn("releases", launch)
         injected = (ROOT / "usr/local/bin/skaldr-cal-inject").read_text()
-        self.assertIn("/opt/skaldr/artcraft/artcraft-launcher.AppImage", injected)
+        self.assertIn("/opt/skaldr/packages/artcraft-launcher-0.21.3-linux-x86_64.pkg.tar.zst", injected)
         builder = (REPO / "util-iso.sh").read_text()
         self.assertIn("skaldr-stage-artcraft.sh", builder)
         self.assertIn("skaldr-make-boot-splash.py", builder)

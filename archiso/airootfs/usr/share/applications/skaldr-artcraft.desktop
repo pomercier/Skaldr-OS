@@ -1,9 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=ArtCraft Launcher
-Comment=Open the bundled native ArtCraft creative launcher
+Name=ArtCraft Launcher (Skaldr wrapper)
+Comment=Open the natively installed ArtCraft creative launcher
 Exec=/usr/local/bin/skaldr-artcraft
 TryExec=/usr/local/bin/skaldr-artcraft
 Terminal=false
+NoDisplay=true
 Categories=Graphics;Utility;
-Icon=applications-graphics
+Icon=ai.storyteller.artcraft-launcher
