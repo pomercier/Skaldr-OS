@@ -143,7 +143,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p .skaldr-quickemu-pkg
+          out_dir="${RUNNER_TEMP}/skaldr-quickemu-pkg"
+          mkdir -p "$out_dir"
           for attempt in 1 2 3; do
             rm -rf /tmp/quickemu-aur
             if sudo -u builder git clone --depth 1 https://aur.archlinux.org/quickemu.git /tmp/quickemu-aur; then
@@ -156,14 +157,14 @@ jobs:
             sleep $((attempt * 5))
           done
           (cd /tmp/quickemu-aur && sudo -H -E -u builder makepkg --nodeps --noconfirm)
-          cp -- /tmp/quickemu-aur/quickemu-*.pkg.tar.zst .skaldr-quickemu-pkg/
-          ls -lh .skaldr-quickemu-pkg/
+          cp -- /tmp/quickemu-aur/quickemu-*.pkg.tar.zst "$out_dir/"
+          ls -lh "$out_dir/"
 
       - name: Upload shared quickemu package for VM matrix
         uses: actions/upload-artifact@v7
         with:
           name: skaldr-quickemu-pkg-${{ inputs.release_mode && 'release-candidate' || 'x86_64' }}-${{ steps.date.outputs.builddate }}
-          path: .skaldr-quickemu-pkg/quickemu-*.pkg.tar.zst
+          path: ${{ runner.temp }}/skaldr-quickemu-pkg/quickemu-*.pkg.tar.zst
           retention-days: 1
           if-no-files-found: error
 
