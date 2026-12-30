@@ -43,13 +43,14 @@ class ExtraBootloaders(unittest.TestCase):
         script = ROOT / "testcases/cachyos/dailylive/test_install_calamares"
         text = script.read_text()
         for expected in (
-            '["refind"]="1"', '["systemd-boot"]="3"',
+            '["grub"]="0"', '["refind"]="1"', '["systemd-boot"]="2"', '["limine"]="3"',
             "test_calamares_bootloader", "test_calamares_install",
             "test_calamares_finished", "test_installed_system_cold_boot",
             "test_installed_plasma_first_login", "test_installed_native_control_center",
             "Second boot still has live installer ISO attached",
         ):
             self.assertIn(expected, text)
+        self.assertNotIn("refind-ai", text)
         proc = subprocess.run(["bash", "-n", str(script)], capture_output=True,
                               text=True, timeout=10, check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)

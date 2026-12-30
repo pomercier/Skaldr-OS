@@ -252,8 +252,8 @@ class SkaldrChecks(unittest.TestCase):
         injector = INJECT.read_text()
         self.assertIn("/usr/share/skaldr/os-release", injector)
         self.assertIn("/usr/local/bin/skaldr-center", injector)
-        cleanup = (LIVE / "usr/local/bin/removeun").read_text()
-        self.assertNotIn("pacman -Rsnc", cleanup)
+        self.assertFalse((LIVE / "usr/local/bin/removeun").exists())
+        self.assertFalse((LIVE / "usr/local/bin/removeun-online").exists())
 
     def test_snapshots_and_thermal_checks(self):
         profile = PROFILE.read_text()

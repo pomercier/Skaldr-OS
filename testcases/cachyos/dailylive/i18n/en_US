@@ -6,7 +6,7 @@ TESSERACT_LANG="eng"
 
 # GRUB
 
-text_console_gnu_grub="GNU GRUB"
+text_console_gnu_grub="LTS Kernel"
 
 # Initial splash
 

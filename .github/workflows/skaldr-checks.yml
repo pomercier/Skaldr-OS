@@ -29,7 +29,6 @@ jobs:
                         archiso/airootfs/usr/local/bin/skaldr-numlock \
                         archiso/airootfs/usr/local/bin/skaldr-center \
                         archiso/airootfs/usr/local/bin/skaldr-center-legacy \
-                        archiso/airootfs/usr/local/bin/removeun \
                         archiso/airootfs/usr/local/bin/calamares-online.sh \
                         scripts/skaldr-make-wallpaper.sh \
                         scripts/skaldr-stage-artcraft.sh \

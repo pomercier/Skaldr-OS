@@ -1,87 +1,52 @@
 """Regression tests for deterministic, KDE-first display manager selection.
 
-Run the real dmcheck Bash script with mock pacman/ln/rm commands. No system
-files are altered; checks cover ordering and the single-manager invariant.
+Upstream CachyOS moved dmcheck into cachyos-calamares and removed live
+/usr/local/bin/dmcheck. Skaldr enforces KDE-first display-manager priority
+directly in skaldr-postinstall so plasma-login-manager always wins over SDDM.
 """
-import os
-import subprocess
+from pathlib import Path
+import runpy
 import tempfile
 import unittest
-from pathlib import Path
 
 
-SCRIPT = (
-    Path(__file__).resolve().parents[1]
-    / "archiso/airootfs/usr/local/bin/dmcheck"
-)
+REPO = Path(__file__).resolve().parents[1]
+POSTINSTALL = REPO / "archiso/airootfs/usr/local/bin/skaldr-postinstall"
+NAMESPACE = runpy.run_path(str(POSTINSTALL), run_name="skaldr_dm_test")
+ENSURE_DM = NAMESPACE["ensure_kde_display_manager"]
 
 
 class DisplayManagerSelectionTests(unittest.TestCase):
-    def run_dmcheck(self, installed):
-        with tempfile.TemporaryDirectory(prefix="skaldr-dmcheck-") as directory:
+    def select_dm(self, installed):
+        installed_set = set(installed)
+        with tempfile.TemporaryDirectory(prefix="skaldr-dm-") as directory:
             root = Path(directory)
-            for name, code in {
-                "pacman": (
-                    "#!/bin/sh\n"
-                    "[ \"$1\" = \"-Q\" ] || exit 2\n"
-                    "case \" $SKALDR_MOCK_PACKAGES \" in\n"
-                    "  *\" $2 \"*) exit 0 ;;\n"
-                    "esac\n"
-                    "exit 1\n"
-                ),
-                "ln": (
-                    "#!/bin/sh\n"
-                    "printf 'ln %s %s\\n' \"$2\" \"$3\" >> \"$SKALDR_MOCK_LOG\"\n"
-                ),
-                "rm": (
-                    "#!/bin/sh\n"
-                    "printf 'rm %s\\n' \"$2\" >> \"$SKALDR_MOCK_LOG\"\n"
-                ),
-            }.items():
-                mock = root / name
-                mock.write_text(code, encoding="utf-8")
-                mock.chmod(0o755)
-            log = root / "operations.log"
-            env = os.environ.copy()
-            env.update(
-                PATH=f"{root}{os.pathsep}{os.environ.get('PATH', '')}",
-                SKALDR_MOCK_PACKAGES=" ".join(installed),
-                SKALDR_MOCK_LOG=str(log),
-            )
-            result = subprocess.run(
-                ["bash", str(SCRIPT)],
-                env=env,
-                text=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=False,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+            selected = ENSURE_DM(root, is_installed=lambda pkg: pkg in installed_set)
+            link = root / "etc/systemd/system/display-manager.service"
+            target = str(link.readlink()) if link.is_symlink() else None
+            return selected, target
 
     def test_plasma_login_manager_takes_priority_over_sddm(self):
-        self.assertEqual(
-            self.run_dmcheck(["sddm", "plasma-login-manager", "gdm"]),
-            ["ln /usr/lib/systemd/system/plasmalogin.service /etc/systemd/system/display-manager.service"],
-        )
+        selected, target = self.select_dm(["sddm", "plasma-login-manager", "gdm"])
+        expected = "/usr/lib/systemd/system/plasmalogin.service"
+        self.assertEqual(selected, expected)
+        self.assertEqual(target, expected)
 
     def test_sddm_is_kde_fallback(self):
-        self.assertEqual(
-            self.run_dmcheck(["sddm", "gdm"]),
-            ["ln /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service"],
-        )
+        selected, target = self.select_dm(["sddm", "gdm"])
+        expected = "/usr/lib/systemd/system/sddm.service"
+        self.assertEqual(selected, expected)
+        self.assertEqual(target, expected)
 
-    def test_ly_removes_tty2_getty_only_when_selected(self):
-        self.assertEqual(
-            self.run_dmcheck(["ly", "gdm"]),
-            [
-                "rm /etc/systemd/system/getty.target.wants/getty@tty2.service",
-                "ln /usr/lib/systemd/system/ly@.service /etc/systemd/system/multi-user.target.wants/ly@tty2.service",
-            ],
-        )
+    def test_no_kde_manager_installed_does_not_touch_systemd(self):
+        selected, target = self.select_dm(["gdm"])
+        self.assertIsNone(selected)
+        self.assertIsNone(target)
 
-    def test_no_manager_installed_does_not_touch_systemd(self):
-        self.assertEqual(self.run_dmcheck([]), [])
+    def test_removed_upstream_live_dmcheck_and_removeun_stay_absent(self):
+        for obsolete in ("dmcheck", "removeun", "removeun-online"):
+            self.assertFalse((REPO / "archiso/airootfs/usr/local/bin" / obsolete).exists())
+        self.assertIn("ensure_kde_display_manager()", POSTINSTALL.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
