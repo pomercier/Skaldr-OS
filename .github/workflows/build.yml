@@ -26,6 +26,7 @@ on:
       - '.github/workflows/skaldr-release-candidate.yml'
       # Publication gate changes must rebuild and revalidate the exact source revision.
       - '.github/workflows/skaldr-auto-verified-preview.yml'
+      - '.github/workflows/skaldr-release.yml'
       - 'assets/**'
       - 'archiso/**'
       - 'buildiso.sh'
@@ -33,8 +34,10 @@ on:
       - 'util*.sh'
       - 'scripts/skaldr-build-calamares.sh'
       - 'scripts/skaldr-patch-calamares-bootloader-model.py'
+      - 'scripts/skaldr-patch-calamares-kpmcore-fs.py'
       - 'testcases/cachyos/dailylive/i18n/en_US'
       - 'tests/test_calamares_bootloader_model.py'
+      - 'tests/test_calamares_kpmcore_fs_patch.py'
       - 'scripts/skaldr-stage-calamares-repo.py'
       - 'scripts/skaldr-stage-artcraft.sh'
       - 'scripts/skaldr-make-wallpaper.sh'
