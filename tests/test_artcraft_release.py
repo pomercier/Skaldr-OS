@@ -151,6 +151,18 @@ class ArtCraftReleaseTests(unittest.TestCase):
         launcher = LAUNCHER.read_text()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            mock_bin = root / "bin"
+            mock_bin.mkdir()
+            mock_pacman = mock_bin / "pacman"
+            mock_pacman.write_text(
+                "#!/bin/sh\n"
+                "if [ \"$1\" = \"-Q\" ] && [ \"$2\" = \"" + PKGNAME + "\" ] && [ \"${MOCK_ARTCRAFT_INSTALLED:-1}\" = \"1\" ]; then\n"
+                "    printf '%s %s-1\\n' \"" + PKGNAME + "\" \"" + VERSION + "\"\n"
+                "    exit 0\n"
+                "fi\n"
+                "exit 1\n"
+            )
+            mock_pacman.chmod(0o755)
             fake_app = root / "artcraft-launcher"
             fake_app.write_text("#!/bin/sh\nexit 0\n")
             fake_app.chmod(0o755)
@@ -165,11 +177,20 @@ class ArtCraftReleaseTests(unittest.TestCase):
             env = os.environ.copy()
             env.pop("DISPLAY", None)
             env.pop("WAYLAND_DISPLAY", None)
+            env["PATH"] = f"{mock_bin}{os.pathsep}{env.get('PATH', '')}"
+            env["MOCK_ARTCRAFT_INSTALLED"] = "1"
             checked = subprocess.run(["bash", str(fake_script), "--diagnose"],
                                      env=env, capture_output=True, text=True,
                                      check=False, timeout=10)
             self.assertEqual(checked.returncode, 0, checked.stderr)
+            self.assertIn(f"Installed package: {PKGNAME} {VERSION}-1", checked.stdout)
             self.assertIn("executable verified; GUI startup not tested", checked.stdout)
+            missing_pkg_env = {**env, "MOCK_ARTCRAFT_INSTALLED": "0"}
+            unregistered = subprocess.run(["bash", str(fake_script), "--diagnose"],
+                                          env=missing_pkg_env, capture_output=True, text=True,
+                                          check=False, timeout=10)
+            self.assertEqual(unregistered.returncode, 1)
+            self.assertIn("not registered in pacman", unregistered.stderr)
             fake_app.write_text("#!/bin/sh\nexit 9\n")
             failed = subprocess.run(["bash", str(fake_script), "--diagnose"],
                                     env=env, capture_output=True, text=True,
