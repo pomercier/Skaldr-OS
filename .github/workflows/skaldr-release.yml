@@ -193,7 +193,14 @@ jobs:
           audit_file="$(find ci-artifacts -type f -name iso-audit.json -print -quit || true)"
           iso_size="measured in CI"
           if [[ -n "$audit_file" && -s "$audit_file" ]]; then
-            iso_size="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(f"{d[\"iso_size_mib\"]} MiB ({d[\"iso_size_bytes\"]} bytes)")' "$audit_file")"
+            iso_size="$(python3 - "$audit_file" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as fh:
+              data = json.load(fh)
+          print(f"{data['iso_size_mib']} MiB ({data['iso_size_bytes']} bytes)")
+          PY
+            )"
           fi
           notes_file="${RUNNER_TEMP}/skaldr-release-notes.md"
           cat > "$notes_file" <<EOF
