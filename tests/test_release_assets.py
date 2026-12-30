@@ -73,15 +73,32 @@ class ReleaseAssetsTests(unittest.TestCase):
         self.assertIn('(cd release-assets && sha256sum --check SHA256SUMS)', workflow)
 
     def test_prepare_and_reassemble_verified_iso(self):
+        import subprocess
         parts = module.prepare(self.iso, self.sum, self.assets, part_size=225)
         self.assertEqual(len(parts), 4)
         self.assertTrue(all((self.assets / name).stat().st_size < 2**31 for name, _ in parts))
         self.assertTrue((self.assets / "SHA256SUMS.parts").exists())
         self.assertTrue((self.assets / "reassemble-skaldr-iso.py").exists())
+        self.assertTrue((self.assets / "reassemble-skaldr-iso.sh").exists())
         self.assertTrue((self.assets / "ASSEMBLE.txt").exists())
+        syntax = subprocess.run(["sh", "-n", str(self.assets / "reassemble-skaldr-iso.sh")],
+                                capture_output=True, text=True, check=False)
+        self.assertEqual(syntax.returncode, 0, syntax.stderr)
         result = module.reassemble(self.assets)
         self.assertEqual(result.read_bytes(), self.data)
         self.assertEqual(module.reassemble(self.assets), result)
+        result.unlink()
+        shell_run = subprocess.run(["sh", str(self.assets / "reassemble-skaldr-iso.sh"), str(self.assets)],
+                                   capture_output=True, text=True, check=False)
+        self.assertEqual(shell_run.returncode, 0, shell_run.stderr)
+        self.assertEqual((self.assets / self.iso.name).read_bytes(), self.data)
+        # Tampered part must fail closed in the shell helper too.
+        (self.assets / self.iso.name).unlink()
+        next(self.assets.glob("*.iso.part*")).write_bytes(b"corrupted")
+        bad_run = subprocess.run(["sh", str(self.assets / "reassemble-skaldr-iso.sh"), str(self.assets)],
+                                 capture_output=True, text=True, check=False)
+        self.assertNotEqual(bad_run.returncode, 0)
+        self.assertFalse((self.assets / self.iso.name).exists())
 
     def test_bad_source_checksum_rejected(self):
         self.sum.write_text(f"{'0'*64}  {self.iso.name}\n")

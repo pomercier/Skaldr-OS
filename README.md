@@ -282,12 +282,12 @@ storage layouts remain uncertified.
 | Driver selection | Hardware-aware assistant implemented; real-device matrix still required |
 | Performance and Btrfs policies | Initial implementation; platform testing ongoing |
 | Version provenance | Implemented in build tooling and first-login welcome |
-| CI source validation | Automated on `master` |
+| CI source validation | Automated on `master` (unittest + Ruff + ShellCheck) |
 | Public preview | **Published** [v0.1.0-preview.151](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151), seven assets from exact VM-tested `88521c2`; older previews are archived |
 | Independent public download and reassembly | **Passed** for preview.151, independently downloaded and reconstructed with verified ISO SHA-256 ([run 45469323148](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148)) |
-| Full ISO build and VM installation | **Passed 6/6** on `88521c2` (2026-11-24), including GRUB/ext4, Limine/Btrfs installed KDE and BIOS live boot ([run 45462762559](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)). Physical hardware, encrypted storage and physical legacy BIOS **installation** remain untested |
-| Installed Plasma Login and ArtCraft | Installed KDE verification passed on `dev.231` ([CI evidence](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)); separate ArtCraft GUI proof is archived for `dev.149` ([run 44163757616](https://github.com/pomercier/Skaldr-OS/actions/runs/44163757616)) |
-| Physical hardware and final appearance approval | Not yet certified; testing checklist available |
+| Full ISO build and VM installation | **Passed 6/6** on `88521c2` ([run 45462762559](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)) and **8/8** on `f252085` ([dev](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085281) / [release-mode](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085767)); December 2026 relaunch (`pacman 7.1`, official `cachyos-calamares`, native ArtCraft Arch package `v0.21.3`, fixed `systemd-boot` index gate) pending fresh 8/8 CI qualification. Physical hardware, encrypted storage and physical legacy BIOS **installation** remain untested |
+| Installed Plasma Login and ArtCraft | Installed KDE verification passed on `dev.231` ([CI evidence](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)) and `f252085` ([run 46080085281](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085281)); native Arch package `ai.storyteller.artcraft-launcher` `v0.21.3` pending fresh VM validation |
+| Physical hardware and final appearance approval | Not yet certified; testing checklist and `skaldr-physical-evidence --format markdown` available |
 
 The project's priorities and gaps are tracked in [the development roadmap](docs/ROADMAP.md). Use [safe update, power and diagnostic controls](docs/SAFE-CONTROLS.md), the [hardware test checklist](docs/HARDWARE-TESTING.md) and the [community compatibility report template](docs/HARDWARE-COMPATIBILITY.md).
 

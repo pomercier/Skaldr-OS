@@ -107,6 +107,48 @@ def create_report(results=None, *, physical_attested=False, mode="installed",
     }
 
 
+def format_markdown(report):
+    """Render an allowlisted, paste-ready Markdown summary without certifying."""
+    obs = report.get("observations") or {}
+    build = obs.get("build_identity") or {}
+    gpus = ", ".join(obs.get("gpu_vendor_families") or []) or "unknown"
+    ram = obs.get("ram_total_gib_approx")
+    ram_text = f"{ram} GiB" if ram is not None else "unknown"
+    lines = [
+        "## Skaldr OS Physical Hardware Test Report (Self-Reported)",
+        "",
+        "| Field | Value |",
+        "| :--- | :--- |",
+        f"| Schema | `{report.get('schema', '')}` |",
+        f"| Collected (UTC) | `{report.get('collected_utc', '')}` |",
+        f"| Context | `{report.get('test_context', '')}` |",
+        f"| Physical attestation | `{report.get('physical_machine', 'unverified')}` |",
+        f"| ISO SHA-256 | `{report.get('iso_sha256') or 'not provided'}` |",
+        f"| Skaldr build | `{build.get('version', 'unknown')}` (`{build.get('git_revision', 'unknown')}`) |",
+        f"| Architecture / Firmware | `{obs.get('architecture', 'unknown')}` / `{obs.get('boot_firmware', 'unknown')}` |",
+        f"| Kernel | `{obs.get('kernel', 'unknown')}` |",
+        f"| GPU families | `{gpus}` |",
+        f"| Approx. RAM | `{ram_text}` |",
+        f"| Session | `{obs.get('session_type', 'unknown')}` (Plasma: `{obs.get('plasma_session', 'unknown')}`) |",
+        "",
+        "### Manual Verification Checklist",
+        "",
+        "| Check | Status |",
+        "| :--- | :--- |",
+    ]
+    checks = report.get("manual_checks") or {}
+    for key in CHECKS:
+        lines.append(f"| `{key}` | `{checks.get(key, 'untested')}` |")
+    lines.extend([
+        "",
+        f"> **Status:** `{report.get('status', 'self_reported_pending_independent_review')}` — "
+        f"`stable_release_certified: {str(bool(report.get('stable_release_certified', False))).lower()}`.",
+        f"> **Privacy:** {report.get('privacy', '')}",
+        "",
+    ])
+    return "\n".join(lines)
+
+
 def write_private(path, contents):
     target = Path(path).expanduser()
     if target.is_symlink():
@@ -127,10 +169,12 @@ def main(argv=None):
     parser.add_argument("--mode", choices=("live", "installed"), default="installed")
     parser.add_argument("--iso-sha256", metavar="SHA256",
                         help="Verified ISO checksum, not automatically inferred")
+    parser.add_argument("--format", choices=("json", "markdown"), default="json",
+                        help="Output format: json (default) or paste-ready markdown")
     parser.add_argument("--pass-check", action="append", choices=CHECKS, default=[])
     parser.add_argument("--fail-check", action="append", choices=CHECKS, default=[])
     parser.add_argument("--not-applicable", action="append", choices=CHECKS, default=[])
-    parser.add_argument("--write", metavar="NEW_JSON_FILE",
+    parser.add_argument("--write", metavar="NEW_REPORT_FILE",
                         help="Write a private, new file; existing files cannot be overwritten")
     args = parser.parse_args(argv)
     results = {}
@@ -149,7 +193,10 @@ def main(argv=None):
             mode=args.mode, iso_sha256=args.iso_sha256,
             probe=read_probe(),
         )
-        data = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+        if args.format == "markdown":
+            data = format_markdown(report)
+        else:
+            data = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         if args.write:
             write_private(args.write, data)
             print("Private, unverified physical test report created; review before sharing.")

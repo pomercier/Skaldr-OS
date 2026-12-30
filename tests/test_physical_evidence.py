@@ -72,6 +72,32 @@ class PhysicalEvidenceTests(unittest.TestCase):
                 WRITE(other, "overwrite")
             self.assertEqual(path.read_text(), "{}\n")
 
+    def test_markdown_format_preserves_privacy_and_non_certification(self):
+        fmt = MODULE["format_markdown"]
+        report = CREATE(
+            {"cold_boot": "pass", "suspend_resume": "fail"},
+            physical_attested=True,
+            iso_sha256="b" * 64,
+            probe={
+                "architecture": "x86_64",
+                "kernel": "6.19.0-cachyos",
+                "boot_firmware": "uefi",
+                "gpu_vendor_families": ["AMD", "Intel"],
+                "ram_total_gib_approx": 32,
+                "session_type": "wayland",
+                "plasma_session": True,
+                "hostname": "secret-workstation",
+            },
+        )
+        md = fmt(report)
+        self.assertIn("Skaldr OS Physical Hardware Test Report", md)
+        self.assertIn("| `cold_boot` | `pass` |", md)
+        self.assertIn("| `suspend_resume` | `fail` |", md)
+        self.assertIn("`AMD, Intel`", md)
+        self.assertIn("`stable_release_certified: false`", md)
+        self.assertIn("self_reported_pending_independent_review", md)
+        self.assertNotIn("secret-workstation", md)
+
     def test_installed_payload_and_syntax_registered(self):
         inject = (ROOT / "archiso/airootfs/usr/local/bin/skaldr-cal-inject").read_text()
         profile = (ROOT / "archiso/profiledef.sh").read_text()

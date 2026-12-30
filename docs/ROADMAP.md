@@ -1,60 +1,9 @@
 # Skaldr OS implementation plan
-- [ ] **P0 / installed ArtCraft catalog acceptance on GRUB:** The
-  2026-11-27 development and release-mode matrices passed 6/8 CI jobs,
-  including installed UEFI rEFInd/ext4, Limine/Btrfs and systemd-boot/ext4,
-  while both UEFI GRUB and BIOS GRUB installed successfully but stopped
-  at OCR for the stylized AniCraft title ("AnIiCraft" on authentic
-  screenshots 0053-0063). The installed verified AppImage opens a real
-  catalog and displays a stable "2D vector animation" subtitle and
-  "AVAILABLE TO INSTALL" label. Assert these independent visual cues
-  after exact SHA-256 and real GUI launch; retain boot, KDE and every
-  other eight-job test. This fix is NOT yet VM-certified.
-- [ ] **P0 / summary OCR and installed-VM qualification:** On the
-  2026-11-27 eight-job development and release matrices, the five real
-  installer scenarios reached Calamares Summary but failed a brittle OCR
-  assertion for "/dev/vda", consistently read as "/devi/vda" in archived
-  screenshots. Require the photographed summary explanatory heading and
-  the independently visible "Create new" partition action instead.
-  Preserve filesystem mount proof, installation, disk-only cold boot,
-  authenticated KDE login and eight-job fail-closed gates. No ISO is
-  certified until the matrix actually completes successfully.
-- [ ] **P0 / real GUI OCR stability in the eight-job matrix:** On
-  2026-11-27 both development and release-mode installations failed
-  early because the visual OCR read "GMU GRUB" instead of "GNU GRUB",
-  and "II IUStratIVE prEVIEW" instead of "Illustrative preview",
-  despite genuine photographed menus. Use the separately verified
-  "GRUB" menu token and the adjacent "Appearance varies by configuration"
-  footer, retaining real partition, install, disk-only boot and KDE
-  acceptance. These changes are NOT qualified until all eight CI jobs pass.
-- [ ] **P0 / restore proven BIOS model and verify chroot ESP:** The expanded
-  eight-job matrix on 2026-11-26 failed BIOS partition navigation with
-  "No items in BootLoaderModel". The previous six-job matrix succeeded
-  using official unpatched Calamares; quarantine the experimental nested
-  Qt reset patch in the production build and restore proven keyboard
-  navigation. For rEFInd, confirmed /boot was a separately mounted vfat
-  ESP in Calamares serial logs; probe actual FAT with statfs when mountinfo
-  in the install chroot cannot resolve findmnt. Both corrections remain
-  UNVERIFIED until all eight real VM jobs pass, including disk-only boot.
-- [ ] **P0 / rEFInd EFI boot and BIOS partition navigation:** Archived
-  VM screenshots confirm successful rEFInd installation followed by an OVMF
-  no-bootable-device failure, and an enabled BIOS partition Next control
-  that keyboard navigation did not activate. Require a verified UEFI
-  fallback on the actual mounted FAT ESP (never overwrite another loader);
-  use local QMP to click the real BIOS Next button. Both cases remain
-  UNVERIFIED until the complete eight-job VM matrix succeeds.
-- [ ] **P0 / Calamares BIOS GUI segfault:** Actual eight-job CI confirmed a
-  SIGSEGV after nested and unbalanced Qt BootLoaderModel reset warnings.
-  Apply a fail-closed local source patch in the Calamares makepkg prepare()
-  hook, preserving the official upstream commit and native GUI tests.
-  Correct a separate, proven rEFInd GPT OCR false negative using two actual
-  summary-page visual cues. Neither issue is complete until all eight real
-  ISO/VM jobs pass successfully.
-- [ ] **P0 / additional installed UEFI bootloaders:** Add real VM installation
-  and cold boot tests for rEFInd/ext4 and systemd-boot/ext4 in both developer
-  and release-mode ISO pipelines. Public release checks now require eight
-  successful jobs, including authenticated KDE and installer evidence.
-  Treat both as unverified until the new matrix passes. Existing preview.151
-  remains the last verified public ISO.
+- [ ] **P0 / December 2026 relaunch qualification (upstream sync, native ArtCraft, fixed systemd-boot gate):**
+  Merged `CachyOS/CachyOS-Live-ISO` (`pacman 7.1`, GRUB `Skaldr OS LTS Kernel (CLI)` fallback, upstream removal of dead `dmcheck`/`removeun`, and Calamares 4-entry bootloader indices fixing `systemd-boot=2` / `limine=3`), modernized `cachyos-calamares` (`cachyos` branch with dynamic `readelf` Boost SONAME verification), migrated ArtCraft Launcher `v0.21.3` from AppImage to the official native Arch package (`ai.storyteller.artcraft-launcher`), added fail-closed `Current bootloader:` serial assertions in both `build.yml` and `skaldr-auto-verified-preview.yml`, consolidated GitHub Actions workflows onto Node 24 with single-build `quickemu` sharing, added Ruff/ShellCheck, added `reassemble-skaldr-iso.sh` + Markdown export for `skaldr-physical-evidence`, and re-enabled automatic verified preview publication. **UNVERIFIED until the fresh 8/8 `Desktop ISO`, 8/8 `release-mode`, and independent public preview verification runs succeed on the exact new head commit.**
+- [x] **P0 / 2026-11-27 eight-job matrix OCR, BIOS GRUB, rEFInd fallback and installed ArtCraft:**
+  On `f252085`, both [Desktop ISO 8/8](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085281) and [release-mode qualification 8/8](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085767) passed, validating UEFI GRUB/ext4, UEFI Limine/Btrfs (+ rollback), UEFI rEFInd/ext4 (with chroot `statfs` ESP detection and UEFI fallback), legacy BIOS live, legacy BIOS GRUB/ext4 cold boot, stable GRUB/preview/summary/ArtCraft OCR, and ISO split/reassembly.
+  *Audit correction (2026-12-30):* inspecting archived `46080085281` serial logs revealed that the `Testing (systemd-boot / ext4)` job actually selected Limine because `test_install_calamares` still used obsolete index 3 for `systemd-boot`. Fixed via the upstream 4-entry index table (`systemd-boot=2`, `limine=3`) and now guarded fail-closed by `Current bootloader:` serial assertions; true `systemd-boot/ext4` installation remains **unverified** until the fresh 8/8 CI run passes.
 - [x] **P0 / legacy BIOS installed boot:** [development ISO 6/6](https://github.com/pomercier/Skaldr-OS/actions/runs/45263079702) and [release-mode ISO 6/6](https://github.com/pomercier/Skaldr-OS/actions/runs/45263079443) completed on `38c3b8560b43aa2e450d9cb9f16ff1d908a57685`, including SeaBIOS + GRUB/ext4 Calamares installation, installed-disk cold boot, authenticated KDE login and Control Center. Physical BIOS hardware remains untested.
 - [x] **P0 / real release-mode VM matrix:** A distinct non-development ISO,
   `skaldr-0.1.0-x86_64.iso`, passed all six tests on `88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7`
