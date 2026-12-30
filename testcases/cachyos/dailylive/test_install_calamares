@@ -68,12 +68,11 @@ function test_post_boot_bios() {
 
 function test_post_boot_grub() {
     qt_wait_for_seconds 5
-    # OCR from the actual 2026-11-27 UEFI VM screenshot reads
-    # "GMU GRUB version 2:2.16" instead of "GNU GRUB"; the distinctive
-    # GRUB token remains intact. Verify the real menu, then boot it.
-    # A separately verified installer, disk-only reboot and KDE login are
-    # still mandatory: this is NOT a substitute for installation evidence.
-    qt_wait_for_text "$FUNCNAME" "GRUB" 3 5
+    # OCR from the actual 2026-12-30 UEFI VM screenshot (with magick scaling)
+    # reads "GNU GRUB" as "GMU GREUE", whereas the Skaldr menu entry
+    # "LTS Kernel" is read verbatim (aligning with upstream CachyOS 6366e76).
+    # Verify the real menu, then boot it.
+    qt_wait_for_text "$FUNCNAME" "LTS Kernel" 3 5
     qt_screenshot_ppm "$FUNCNAME"
     qt_send_key "return"
 }
@@ -362,14 +361,14 @@ function test_installed_artcraft_launcher() {
     qt_send_key_combo "alt-f2"
     qt_wait_for_seconds 2
     qt_send_string_return "skaldr-artcraft"
-    # Actual installed-disk GRUB (UEFI + BIOS) screens show a native ArtCraft
-    # catalog and genuine "AniCraft" card. Tesseract can misread the stylized
-    # title, whereas its independent card descriptor "2D vector animation" is
-    # legible along with "ARTCRAFT" and the install availability badge.
-    # This must still follow the real guest SHA-256 diagnostic and GUI launch.
+    # Actual installed-disk GRUB BIOS screenshots 0060-0062 (run 52684803327)
+    # show the native ArtCraft v0.21.3 catalog with AniCraft, CADCraft and
+    # DesignCraft cards. v0.21.3 replaced v0.19.2's "AVAILABLE TO INSTALL"
+    # label with "Available Version" alongside "ARTCRAFT" and "2D vector animation".
+    # This must still follow the real guest pacman/SHA-256 diagnostic and GUI launch.
     qt_wait_for_text "$FUNCNAME" "ARTCRAFT" 12 5
     qt_wait_for_text "$FUNCNAME" "2D vector animation" 10 5
-    qt_wait_for_text "$FUNCNAME" "AVAILABLE TO INSTALL" 10 5
+    qt_wait_for_text "$FUNCNAME" "Available Version" 10 5
     qt_screenshot_ppm "$FUNCNAME"
     qt_echo "PASS: installed ArtCraft native Arch package SHA-256 and native catalog GUI"
 }

@@ -24,9 +24,10 @@ class ExtraBootloaders(unittest.TestCase):
 
     def test_ocr_tracks_actual_boot_and_installer_evidence(self):
         quicktest = (ROOT / "testcases/cachyos/dailylive/test_install_calamares").read_text()
-        # The 2026-11-27 GRUB menu was read as "GMU GRUB".
+        # The 2026-12-30 GRUB 2.16 menu with magick scaling was read as
+        # "GMU GREUE", whereas "LTS Kernel" is read verbatim.
         # The BIOS preview footer was read as "II IUStratIVE prEVIEW".
-        self.assertIn('qt_wait_for_text "$FUNCNAME" "GRUB" 3 5', quicktest)
+        self.assertIn('qt_wait_for_text "$FUNCNAME" "LTS Kernel" 3 5', quicktest)
         self.assertNotIn('qt_wait_for_text "$FUNCNAME" "GNU GRUB" 3 5', quicktest)
         self.assertIn(
             'qt_wait_for_text "$FUNCNAME" "Appearance varies by configuration" 8 3',

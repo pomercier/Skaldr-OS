@@ -120,24 +120,24 @@ class ArtCraftReleaseTests(unittest.TestCase):
         self.assertIn('qt_wait_for_text "$FUNCNAME" "ARTCRAFT"', quicktest)
         self.assertIn('qt_wait_for_text "$FUNCNAME" "2D vector animation"', quicktest)
         self.assertNotIn('qt_wait_for_text "$FUNCNAME" "AniCraft"', quicktest)
-        self.assertIn('qt_wait_for_text "$FUNCNAME" "AVAILABLE TO INSTALL"', quicktest)
+        self.assertIn('qt_wait_for_text "$FUNCNAME" "Available Version"', quicktest)
         self.assertNotIn('qt_wait_for_text "$FUNCNAME" "PhotoCraft"', quicktest)
         self.assertIn("PASS: installed ArtCraft native Arch package SHA-256 and native catalog GUI", quicktest)
 
     def test_visual_catalog_evidence_survives_stylized_title_ocr(self):
         from_text = (
-            "ARTCRAFT CRAFT APP SUITE\n"
-            "AnIiCraft BY ARTCRAFT\n"
+            "ARTCRAFT Apps Fonts\n"
+            "AnIiCraft\n"
             "2D vector animation\n"
-            "AVAILABLE TO INSTALL\n"
-            "Download size: 18 MB\n"
+            "By ArtCraft Available Version - 0.3.0\n"
+            "26 MB Install\n"
         )
         self.assertNotIn("AniCraft", from_text)
-        for marker in ("ARTCRAFT", "2D vector animation", "AVAILABLE TO INSTALL"):
+        for marker in ("ARTCRAFT", "2D vector animation", "Available Version"):
             self.assertIn(marker, from_text)
         case = (ROOT / "testcases/cachyos/dailylive/test_install_calamares").read_text()
         self.assertIn('qt_wait_for_text "$FUNCNAME" "2D vector animation" 10 5', case)
-        self.assertIn('qt_wait_for_text "$FUNCNAME" "AVAILABLE TO INSTALL" 10 5', case)
+        self.assertIn('qt_wait_for_text "$FUNCNAME" "Available Version" 10 5', case)
         self.assertLess(case.index("executable verified"),
                         case.index('qt_wait_for_text "$FUNCNAME" "2D vector animation" 10 5'))
 
