@@ -320,7 +320,9 @@ def reconcile_limine_menu(root=Path("/")):
     fstab_repaired = False
     if not modern_entries or not all(
             len([token for token in entry["cmdline"][0].split()
-                 if token.startswith("root=")]) == 1
+                 if token.startswith("root=")]) == 1 and
+            (installed is None or len([token for token in entry["cmdline"][0].split()
+                                       if token.startswith("rootflags=")]) == 1)
             for entry in modern_entries.values()):
         # The installed fstab is Calamares' authoritative root mount record.
         # Unlike old boot entries, it need not share initramfs hashes.

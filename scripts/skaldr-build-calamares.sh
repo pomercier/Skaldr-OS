@@ -49,9 +49,31 @@ grep -q '#branch=cachyos' "$work/PKGBUILD"
 sed -i 's/^pkgrel=10$/pkgrel=10.1/' "$work/PKGBUILD"
 # A previous experimental BootLoaderModel model-reset patch is intentionally
 # QUARANTINED: actual BIOS CI builds lost bootloader model entries and could
-# not advance from partitioning. Rebuild official upstream source unchanged,
-# retaining its verified commit and full VM acceptance tests.
-echo "Building official CachyOS Calamares branch $calamares_branch against current Boost"
+# not advance from partitioning. Keep that Qt model patch disabled.
+#
+# KPMcore 26.12 (KDE bug #524092) deprecated nameForType(t, {"C"}) /
+# typeForName(s, {"C"}) and began returning display names ("Btrfs", "FAT32"),
+# breaking Btrfs rootflags=subvol=/@ and fstab/initcpiocfg detection. Patch
+# Calamares in prepare() to use KPMcore's official untranslatedNameForType /
+# typeForUntranslatedName APIs while preserving upstream git HEAD provenance.
+kpmcore_patch="$repo/scripts/skaldr-patch-calamares-kpmcore-fs.py"
+[[ -f "$kpmcore_patch" ]] || { echo "Missing KPMcore compatibility patcher: $kpmcore_patch" >&2; exit 1; }
+grep -q 'CALAMARES_VERSION_RC 0' "$work/PKGBUILD"
+python3 - "$work/PKGBUILD" "$kpmcore_patch" <<'PY'
+from pathlib import Path
+import shlex
+import sys
+
+pkgbuild = Path(sys.argv[1])
+patcher = sys.argv[2]
+text = pkgbuild.read_text(encoding="utf-8")
+marker = '    sed -i -e "s|CALAMARES_VERSION_RC 1|CALAMARES_VERSION_RC 0|g" CMakeLists.txt\n'
+if text.count(marker) != 1:
+    raise SystemExit("Unexpected PKGBUILD prepare() structure when wiring KPMcore compatibility patch")
+hook = f'{marker}    python3 {shlex.quote(patcher)} "${{srcdir}}/calamares"\n'
+pkgbuild.write_text(text.replace(marker, hook, 1), encoding="utf-8")
+PY
+echo "Building official CachyOS Calamares branch $calamares_branch against current Boost and KPMcore"
 
 # Build the installer for portable x86-64 regardless of the GitHub runner CPU.
 # This prevents native-host optimizations from leaking into a distributable ISO.

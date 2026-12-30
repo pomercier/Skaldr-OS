@@ -242,6 +242,17 @@ class BrandingTests(unittest.TestCase):
         self.assertEqual(lib.reconcile_limine_menu(self.root), 'already-skaldr')
         self.assertEqual(self.cfg.read_text().count('root=UUID=' + UUID), 2)
 
+    def test_btrfs_entry_with_root_but_missing_rootflags_is_repaired_from_fstab(self):
+        # Regression guard for KPMcore 26.12 / bootloader cases where root=UUID=...
+        # is emitted without rootflags=subvol=/@, causing initrd Switch Root failure.
+        self.create(legacy='', modern=section(
+            'Skaldr OS', f'quiet nowatchdog rw root=UUID={UUID} mitigations=off'))
+        self.create_fstab()
+        self.assertEqual(lib.reconcile_limine_menu(self.root), 'already-skaldr')
+        updated = self.cfg.read_text()
+        self.assertEqual(updated.count('root=UUID=' + UUID), 2)
+        self.assertEqual(updated.count('mitigations=off rootflags=subvol=/@\n'), 2)
+
     def test_fstab_recovery_rejects_emergency_boot_override(self):
         self.create(legacy='', modern=section(
             'Skaldr OS', 'quiet systemd.unit=emergency.target'))
