@@ -486,5 +486,21 @@ class SkaldrChecks(unittest.TestCase):
                     self.assertEqual(steps.count("/usr/local/bin/skaldr-postinstall"), 1)
                     self.assertEqual(steps[0], "/usr/local/bin/dmcheck")
 
+    def test_hardware_neutral_sysctl_and_fstrim_defaults(self):
+        tuning = (LIVE / "etc/sysctl.d/90-skaldr-tuning.conf").read_text(encoding="utf-8")
+        self.assertIn("net.core.default_qdisc = fq", tuning)
+        self.assertIn("net.ipv4.tcp_congestion_control = bbr", tuning)
+        self.assertIn("fs.inotify.max_user_watches = 1048576", tuning)
+        self.assertIn("vm.stat_interval = 10", tuning)
+        self.assertIn("vm.dirty_writeback_centisecs = 1500", tuning)
+        # Keep laptop-hostile or RAM-size-dependent tunings out of the global file.
+        self.assertNotIn("kernel.timer_migration", tuning)
+        self.assertNotIn("vm.swappiness =", tuning)
+        inject = (LIVE / "usr/local/bin/skaldr-cal-inject").read_text(encoding="utf-8")
+        self.assertIn('"/etc/sysctl.d/90-skaldr-tuning.conf"', inject)
+        profile = (LIVE / "usr/local/bin/skaldr-profile").read_text(encoding="utf-8")
+        self.assertIn('run("systemctl", "enable", "fstrim.timer")', profile)
+
+
 if __name__ == "__main__":
     unittest.main()

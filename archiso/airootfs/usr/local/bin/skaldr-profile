@@ -173,7 +173,7 @@ def boot():
             raise RuntimeError("Limine boot entry update failed")
         # An earlier generated entry may still hash a subsequently rebuilt
         # kernel/initramfs. Hash the final files, then validate the actual bytes.
-        refreshed = sync_limine_checksums()
+        sync_limine_checksums()
         # Apply the Skaldr menu identity only after final kernel regeneration,
         # and before optional Limine Secure Boot config re-enrollment.
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib/skaldr"))
@@ -299,6 +299,8 @@ def main():
     snapshots()
     lact()
     if sys.argv[1] == "install":
+        if shutil.which("systemctl"):
+            run("systemctl", "enable", "fstrim.timer")
         boot()
     print("Skaldr system policy applied:", sys.argv[1])
 
