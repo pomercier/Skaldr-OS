@@ -6,14 +6,15 @@ source version, ISO hash and hypervisor before evaluating the result.
 
 ## Preparation
 
-- Use the permanently published [preview.151 release](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151)
-  with its seven matching assets; never mix parts from different releases.
-- Preview.151 contains `skaldr-0.1.0-dev.231-x86_64.iso` from exact source
-  `88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7`, SHA-256
-  `c00e1ca5dbccc2137bcfd24bb49d6174394e5919616218b135b475b8d1bd2c5e`.
-  Its [six build/installation jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)
-  and [public ISO reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148)
-  passed. Use the bundled reassembly script before the checksum command.
+- Use the permanently published [preview.171 release](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.171)
+  with its eight matching assets; never mix parts from different releases.
+- Preview.171 contains `skaldr-0.1.0-dev.259-x86_64.iso` from exact source
+  `17b517ef28d32efe192988330970c5190ea7022f`, SHA-256
+  `fc5e60ef2fa65415bafeaa575128c11f5da5a01ad36fc27619d10ea0b7bd124f`.
+  Its [eight build/installation jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548),
+  [post-release public ISO reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382),
+  and [independent public verification](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129)
+  passed. Use the bundled reassembly script (`reassemble-skaldr-iso.py` or `reassemble-skaldr-iso.sh`) before the checksum command.
 - Verify with `sha256sum -c SHA256SUMS` from the directory containing
   the complete ISO and matching checksum manifest.
 - Use a disposable VM disk (at least 40 GiB) and allocate resources adequate
@@ -38,12 +39,12 @@ source version, ISO hash and hypervisor before evaluating the result.
 
 Run at least two **separate fresh VM installations** for the combinations
 already validated in CI: UEFI + GRUB + ext4, and UEFI + Limine + Btrfs.
-A separate legacy BIOS GRUB/ext4 installed-disk cold boot now passed
-[the six-job development ISO matrix](https://github.com/pomercier/Skaldr-OS/actions/runs/45263079702)
-and [the six-job release-mode ISO matrix](https://github.com/pomercier/Skaldr-OS/actions/runs/45263079443).
-The permanent public preview.151 predates this test: keep any individual
-manual/hardware scenario UNTESTED until it has actually been performed
-on a matching ISO.
+The eight-job CI matrix on `17b517e` also validated UEFI `systemd-boot/ext4`,
+UEFI `rEFInd/ext4`, and legacy BIOS `GRUB/ext4` installed-disk cold boot in
+both [development ISO](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548)
+and [release-mode ISO](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762499) runs.
+Keep any individual manual/hardware scenario UNTESTED until it has actually
+been performed on a matching ISO.
 For every test, verify the QEMU firmware and ensure the installation ISO is
 detached before restarting from the installed disk. Check recovery
 of the Btrfs installation in a disposable clone only; never test rollback

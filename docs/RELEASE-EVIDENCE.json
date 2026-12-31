@@ -1,13 +1,14 @@
 {
   "schema": "skaldr.release-evidence.v1",
   "preview": {
-    "tag": "v0.1.0-preview.151",
-    "source_sha": "88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7",
-    "iso_sha256": "c00e1ca5dbccc2137bcfd24bb49d6174394e5919616218b135b475b8d1bd2c5e",
+    "tag": "v0.1.0-preview.171",
+    "source_sha": "17b517ef28d32efe192988330970c5190ea7022f",
+    "iso_sha256": "fc5e60ef2fa65415bafeaa575128c11f5da5a01ad36fc27619d10ea0b7bd124f",
     "evidence": {
-      "source_tests": "https://github.com/pomercier/Skaldr-OS/actions/runs/45462762539",
-      "iso_matrix": "https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559",
-      "public_reassembly": "https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148"
+      "source_tests": "https://github.com/pomercier/Skaldr-OS/actions/runs/52843762517",
+      "iso_matrix": "https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548",
+      "public_reassembly": "https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382",
+      "independent_public_verification": "https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129"
     }
   },
   "stable": {
@@ -71,10 +72,10 @@
   },
   "release_candidate": {
     "status": "vm_validated_not_hardware_certified",
-    "source_sha": "88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7",
+    "source_sha": "17b517ef28d32efe192988330970c5190ea7022f",
     "image": "skaldr-0.1.0-x86_64.iso",
-    "iso_sha256": "da2138bee1693b82e1656c2fffb8eb8811f45ae1498f1d4e05898c830b675d64",
-    "ci_evidence": "https://github.com/pomercier/Skaldr-OS/actions/runs/45462762588",
-    "scope": "Six real VM CI jobs including Calamares UEFI GRUB/ext4, UEFI Limine/Btrfs, legacy BIOS GRUB/ext4 installed cold boot and KDE, BIOS live, Btrfs snapshot rollback, complete SHA256 reassembly. Physical GPU and recovery NOT verified. Not a stable v1 release."
+    "iso_sha256": "df5888762166e4778ed0cdfad9bfb6cad639bd6ec1c268dc17ddfb399bb614c2",
+    "ci_evidence": "https://github.com/pomercier/Skaldr-OS/actions/runs/52843762499",
+    "scope": "Eight real VM CI jobs including Calamares UEFI GRUB/ext4, UEFI systemd-boot/ext4, UEFI rEFInd/ext4, UEFI Limine/Btrfs + snapshot rollback, legacy BIOS GRUB/ext4 installed cold boot with native ArtCraft v0.21.3 Arch package and KDE Control Center, BIOS live, and complete SHA256 split/reassembly. Physical GPU and recovery NOT verified. Not a stable v1 release."
   }
 }

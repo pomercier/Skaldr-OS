@@ -1,17 +1,18 @@
 # Release readiness: evidence before stability
 
-Skaldr OS **v0.1.0-preview.151** is the latest real, published, VM-tested development preview ([6/6 ISO validation](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559), [independent public reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148)).
+Skaldr OS **v0.1.0-preview.171** is the latest real, published, VM-tested development preview ([8/8 ISO validation](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548), [post-release public reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382), [independent public verification](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129)).
 It is **not** certified on physical hardware. Its exact public ISO was independently
-reconstructed and matched SHA-256. The [RELEASE-EVIDENCE.json](RELEASE-EVIDENCE.json) preview record now identifies the exact November 24 tested ISO, its SHA-256, and its source, VM and public-download CI evidence. The stable section deliberately remains untested and must not be interpreted as proof of physical hardware testing.
+reconstructed and matched SHA-256. The [RELEASE-EVIDENCE.json](RELEASE-EVIDENCE.json) preview record identifies the exact December 30 tested ISO, its SHA-256, and its source, VM and public-download CI evidence. The stable section deliberately remains untested and must not be interpreted as proof of physical hardware testing.
 
 ## Proven release-mode validation
 
-The [latest exact-source release-mode qualification](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762588)
-passed **six out of six VM jobs** on commit `88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7`.
+The [latest exact-source release-mode qualification](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762499)
+passed **eight out of eight VM jobs** on commit `17b517ef28d32efe192988330970c5190ea7022f`.
 The non-development ISO `skaldr-0.1.0-x86_64.iso` has verified
-SHA-256 `da2138bee1693b82e1656c2fffb8eb8811f45ae1498f1d4e05898c830b675d64`, recorded in the workflow's `SHA256SUMS`
-manifest. This validates VM-based Calamares installation, cold boot, KDE,
-legacy BIOS and Btrfs recovery, but does **not** establish real-hardware
+SHA-256 `df5888762166e4778ed0cdfad9bfb6cad639bd6ec1c268dc17ddfb399bb614c2`, recorded in the workflow's `SHA256SUMS`
+manifest. This validates VM-based Calamares installation (UEFI GRUB/ext4,
+systemd-boot/ext4, rEFInd/ext4, Limine/Btrfs, legacy BIOS GRUB/ext4), cold boot,
+KDE, native ArtCraft `v0.21.3` and Btrfs recovery, but does **not** establish real-hardware
 compatibility or authorize stable `v1.0.0`. The stable `release_mode_iso`
 field deliberately remains untested pending a separately pinned v1 image
 and independent physical hardware evidence.

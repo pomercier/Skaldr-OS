@@ -104,46 +104,51 @@ sudo ./buildiso.sh -p desktop -v -w
 
 The expected output is in `out/desktop/`. The build includes a version manifest and generates SHA-256 checksums. **Do not assume the generated image is installable until its build and VM tests pass.** You can follow the [ISO build workflow](https://github.com/pomercier/Skaldr-OS/actions/workflows/build.yml).
 
-## Public download — Skaldr OS v0.1.0-preview.151
+## Public download — Skaldr OS v0.1.0-preview.171
 
-**[Download the seven permanent release assets](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151)**. This is the VM-tested `skaldr-0.1.0-dev.231-x86_64.iso`, built from commit [`88521c2`](https://github.com/pomercier/Skaldr-OS/commit/88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7), **not** an untested snapshot of the rolling `master` branch.
+**[Download the eight permanent release assets](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.171)**. This is the VM-tested `skaldr-0.1.0-dev.259-x86_64.iso`, built from commit [`17b517e`](https://github.com/pomercier/Skaldr-OS/commit/17b517ef28d32efe192988330970c5190ea7022f), **not** an untested snapshot of the rolling `master` branch.
 
-Download the following **seven files from the same preview.151 release**, without renaming or mixing versions:
+Download the following **eight files from the same preview.171 release**, without renaming or mixing versions:
 
-1. `skaldr-0.1.0-dev.231-x86_64.iso.part001`
-2. `skaldr-0.1.0-dev.231-x86_64.iso.part002`
-3. `skaldr-0.1.0-dev.231-x86_64.iso.part003`
+1. `skaldr-0.1.0-dev.259-x86_64.iso.part001`
+2. `skaldr-0.1.0-dev.259-x86_64.iso.part002`
+3. `skaldr-0.1.0-dev.259-x86_64.iso.part003`
 4. `SHA256SUMS`
 5. `SHA256SUMS.parts`
 6. `ASSEMBLE.txt`
 7. `reassemble-skaldr-iso.py`
+8. `reassemble-skaldr-iso.sh`
 
 Keep these files in one directory and run:
 
 ```sh
 python3 reassemble-skaldr-iso.py reassemble --directory .
+# Or on Linux/macOS with POSIX shell:
+# sh reassemble-skaldr-iso.sh
 sha256sum -c SHA256SUMS
 ```
 
 The reconstruction script checks the three downloaded parts against `SHA256SUMS.parts` and the complete ISO against `SHA256SUMS`. **Only flash or attach the verified, reassembled `.iso` file**—never a `.partNNN` file.
 
-**Evidence:** [6/6 full ISO and VM jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559) and [independent public-asset download, ISO reconstruction and SHA-256 verification](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148). Physical NVIDIA/AMD/Intel compatibility, Secure Boot and encrypted installations are not certified.
+**Evidence:** [8/8 full ISO and VM jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548), [post-release public ISO reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382), and [independent public release verification](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129). Physical NVIDIA/AMD/Intel compatibility, Secure Boot and encrypted installations are not certified.
 
 ## Latest independently verified release-mode ISO — not stable
 
-[Release-mode qualification #4](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762588)
-passed **all six VM jobs** on the same exact source as public preview.151,
-[commit `88521c2`](https://github.com/pomercier/Skaldr-OS/commit/88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7):
-UEFI GRUB/ext4, UEFI Limine/Btrfs, legacy BIOS GRUB/ext4 installed cold boot,
-BIOS live boot and complete ISO reconstruction, including Btrfs rollback.
+[Release-mode qualification](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762499)
+passed **all eight VM jobs** on the same exact source as public preview.171,
+[commit `17b517e`](https://github.com/pomercier/Skaldr-OS/commit/17b517ef28d32efe192988330970c5190ea7022f):
+UEFI GRUB/ext4, UEFI systemd-boot/ext4, UEFI rEFInd/ext4, UEFI Limine/Btrfs (+ Btrfs rollback),
+legacy BIOS GRUB/ext4 installed cold boot (with native ArtCraft `v0.21.3` Arch package and KDE Control Center),
+BIOS live boot and complete ISO reconstruction.
 
 The non-development test image `skaldr-0.1.0-x86_64.iso` has SHA-256
-`da2138bee1693b82e1656c2fffb8eb8811f45ae1498f1d4e05898c830b675d64`, extracted from the archived CI manifest. It is a
+`df5888762166e4778ed0cdfad9bfb6cad639bd6ec1c268dc17ddfb399bb614c2`, extracted from the archived CI manifest. It is a
 **temporary GitHub Actions artifact, not a public stable release**.
 
-The public `v0.1.0-preview.151` ISO, `skaldr-0.1.0-dev.231-x86_64.iso`,
-has SHA-256 `c00e1ca5dbccc2137bcfd24bb49d6174394e5919616218b135b475b8d1bd2c5e`. Its seven assets
-were [independently downloaded and verified](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148).
+The public `v0.1.0-preview.171` ISO, `skaldr-0.1.0-dev.259-x86_64.iso`,
+has SHA-256 `fc5e60ef2fa65415bafeaa575128c11f5da5a01ad36fc27619d10ea0b7bd124f`. Its eight assets
+were [independently downloaded and verified](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382)
+(and re-verified via [run 52907133129](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129)).
 These machine-virtualized results do not certify real NVIDIA, AMD or Intel
 hardware, suspend/resume or physical recovery; the v1 stable gate remains closed.
 
@@ -270,23 +275,21 @@ and full ISO reconstruction of the publicly released preview.1 also passed on
 
 ## Project status
 
-**The newest public VM-validated preview is [`v0.1.0-preview.151`](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151) (embedded `dev.231`)**: [6/6 ISO and VM validation jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559), including installation checks for GRUB/ext4 and Limine/Btrfs, and [independent public ISO reconstruction with matching SHA-256](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148).
-The older [`v0.1.0-preview.2`](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.2)
-(`dev.129`) remains archived. Physical hardware, Secure Boot and untested
-storage layouts remain uncertified.
+**The newest public VM-validated preview is [`v0.1.0-preview.171`](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.171) (embedded `dev.259`)**: [8/8 ISO and VM validation jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548), including installation checks for UEFI GRUB/ext4, UEFI systemd-boot/ext4, UEFI rEFInd/ext4, UEFI Limine/Btrfs (+ rollback) and legacy BIOS GRUB/ext4, plus [post-release public ISO reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382) and [independent public verification](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129).
+Older previews (`v0.1.0-preview.151`, `v0.1.0-preview.3`, `v0.1.0-preview.2`) remain archived. Physical hardware, Secure Boot and untested storage layouts remain uncertified.
 
 | Area | Current state |
 | --- | --- |
-| Base | Public CachyOS Live ISO fork, upstream-compatible |
+| Base | Public CachyOS Live ISO fork (`pacman 7.1`), upstream-compatible |
 | KDE and software profile | Defined in the Live and target manifests |
 | Driver selection | Hardware-aware assistant implemented; real-device matrix still required |
 | Performance and Btrfs policies | Initial implementation; platform testing ongoing |
 | Version provenance | Implemented in build tooling and first-login welcome |
-| CI source validation | Automated on `master` (unittest + Ruff + ShellCheck) |
-| Public preview | **Published** [v0.1.0-preview.151](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151), seven assets from exact VM-tested `88521c2`; older previews are archived |
-| Independent public download and reassembly | **Passed** for preview.151, independently downloaded and reconstructed with verified ISO SHA-256 ([run 45469323148](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148)) |
-| Full ISO build and VM installation | **Passed 6/6** on `88521c2` ([run 45462762559](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)) and **8/8** on `f252085` ([dev](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085281) / [release-mode](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085767)); December 2026 relaunch (`pacman 7.1`, official `cachyos-calamares`, native ArtCraft Arch package `v0.21.3`, fixed `systemd-boot` index gate) pending fresh 8/8 CI qualification. Physical hardware, encrypted storage and physical legacy BIOS **installation** remain untested |
-| Installed Plasma Login and ArtCraft | Installed KDE verification passed on `dev.231` ([CI evidence](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)) and `f252085` ([run 46080085281](https://github.com/pomercier/Skaldr-OS/actions/runs/46080085281)); native Arch package `ai.storyteller.artcraft-launcher` `v0.21.3` pending fresh VM validation |
+| CI source validation | Automated on `master` (322 unit tests + Ruff + ShellCheck; [run 52843762517](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762517)) |
+| Public preview | **Published** [v0.1.0-preview.171](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.171), eight assets from exact VM-tested `17b517e`; older previews are archived |
+| Independent public download and reassembly | **Passed** for preview.171, independently downloaded and reconstructed with verified ISO SHA-256 ([post-release run 52850905382](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382) and [independent verification run 52907133129](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129)) |
+| Full ISO build and VM installation | **Passed 8/8** on `17b517e` ([Desktop ISO](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548) and [release-mode qualification](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762499)), including `pacman 7.1`, KPMcore 26.12-patched official `cachyos-calamares`, true `systemd-boot/ext4`, `rEFInd/ext4`, `Limine/Btrfs` + rollback, `GRUB/ext4` UEFI & BIOS. Physical hardware, encrypted storage and physical legacy BIOS **installation** remain untested |
+| Installed Plasma Login and ArtCraft | **Passed** in both UEFI GRUB/ext4 and BIOS GRUB/ext4 VMs on `17b517e`, including native Arch package `ai.storyteller.artcraft-launcher` `v0.21.3` SHA-256 and native catalog GUI ([run 52843762548](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548)) |
 | Physical hardware and final appearance approval | Not yet certified; testing checklist and `skaldr-physical-evidence --format markdown` available |
 
 The project's priorities and gaps are tracked in [the development roadmap](docs/ROADMAP.md). Use [safe update, power and diagnostic controls](docs/SAFE-CONTROLS.md), the [hardware test checklist](docs/HARDWARE-TESTING.md) and the [community compatibility report template](docs/HARDWARE-COMPATIBILITY.md).

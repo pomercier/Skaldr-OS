@@ -1,15 +1,16 @@
 # Skaldr OS — physical hardware validation
 
 **Newest publicly released and VM-validated ISO:**
-[Skaldr OS v0.1.0-preview.151](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151),
-published November 24, 2026. It contains the exact dev.231 ISO from
-[commit 88521c2](https://github.com/pomercier/Skaldr-OS/commit/88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7),
-with [six successful ISO/VM jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/45462762559)
-and [independent public download and ISO SHA-256 reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/45469323148).
-All seven release files must be downloaded together.
+[Skaldr OS v0.1.0-preview.171](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.171),
+published December 30, 2026. It contains the exact dev.259 ISO from
+[commit 17b517e](https://github.com/pomercier/Skaldr-OS/commit/17b517ef28d32efe192988330970c5190ea7022f),
+with [eight successful ISO/VM jobs](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762548),
+[post-release public download and ISO SHA-256 reconstruction](https://github.com/pomercier/Skaldr-OS/actions/runs/52850905382),
+and [independent public release verification](https://github.com/pomercier/Skaldr-OS/actions/runs/52907133129).
+All eight release files must be downloaded together.
 Independently verify
 all three parts and the complete ISO SHA-256 with the bundled
-`reassemble-skaldr-iso.py` before writing any USB drive.
+`reassemble-skaldr-iso.py` (or `reassemble-skaldr-iso.sh`) before writing any USB drive.
 
 **Archived development image (November 17, 2026):**
 [`skaldr-0.1.0-dev.149-x86_64.iso`](https://github.com/pomercier/Skaldr-OS/actions/runs/44164284698/artifacts/14364619884)
@@ -37,31 +38,33 @@ The older preview.2 assets were independently reconstructed on
 [run 43996058008](https://github.com/pomercier/Skaldr-OS/actions/runs/43996058008);
 the newer **preview.3** public assets passed the same independent reconstruction
 on [run 44389469997](https://github.com/pomercier/Skaldr-OS/actions/runs/44389469997).
-The current reference for hands-on testing is preview.151, not preview.3.
+The current reference for hands-on testing is preview.171, not preview.3 or preview.151.
 
 ## Separate release-mode VM qualification
 
-A [release-mode ISO matrix](https://github.com/pomercier/Skaldr-OS/actions/runs/45245780277)
-passed five CI jobs on November 23, 2026: `skaldr-0.1.0-x86_64.iso`,
-source `88521c22c9e1d9cf5e4d5c79fb09413eca8f85a7`, full-image SHA-256
-`32f2bb6d02d90378bcd2250a24404b810ddc7239df00e28c0a48436e8d3b148b`.
+A [release-mode ISO matrix](https://github.com/pomercier/Skaldr-OS/actions/runs/52843762499)
+passed all eight CI jobs on December 30, 2026: `skaldr-0.1.0-x86_64.iso`,
+source `17b517ef28d32efe192988330970c5190ea7022f`, full-image SHA-256
+`df5888762166e4778ed0cdfad9bfb6cad639bd6ec1c268dc17ddfb399bb614c2`.
 This is not a stable v1 image and is not a substitute for the physical
 NVIDIA/AMD/Intel, suspend/resume and recovery test matrix below. The permanent
-public download remains the verified preview.151 release.
+public download remains the verified preview.171 release.
 
 ## Before installing
 
 - [ ] Use a spare computer or disposable test SSD, **not the only system drive**.
 - [ ] Verify independent data backups and keep a bootable rescue medium.
-- [ ] Download the permanent [v0.1.0-preview.151 release](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.151), **all seven files**: the three `dev.231` ISO parts, `SHA256SUMS`, `SHA256SUMS.parts`, `ASSEMBLE.txt` and `reassemble-skaldr-iso.py`.
-- [ ] Keep the seven files together, reconstruct and verify:
+- [ ] Download the permanent [v0.1.0-preview.171 release](https://github.com/pomercier/Skaldr-OS/releases/tag/v0.1.0-preview.171), **all eight files**: the three `dev.259` ISO parts, `SHA256SUMS`, `SHA256SUMS.parts`, `ASSEMBLE.txt`, `reassemble-skaldr-iso.py` and `reassemble-skaldr-iso.sh`.
+- [ ] Keep the eight files together, reconstruct and verify:
   
 ```sh
 python3 reassemble-skaldr-iso.py reassemble --directory .
+# Or on Linux/macOS with POSIX shell:
+# sh reassemble-skaldr-iso.sh
 sha256sum -c SHA256SUMS
 ```
 
-- [ ] Verify the complete ISO against the `SHA256SUMS` file from preview.151. **Never flash a split `.partNNN` file.**
+- [ ] Verify the complete ISO against the `SHA256SUMS` file from preview.171. **Never flash a split `.partNNN` file.**
 - [ ] Consult the [machine-readable release evidence and stable blockers](RELEASE-READINESS.md). A passing VM job is not proof of physical compatibility.
 - [ ] Never mix assets from different preview versions.
 
@@ -124,9 +127,9 @@ feature genuinely does not apply. Add an independently verified
 sharing it with the maintainer. A submitted report is **self-attested**;
 independent confirmation is still needed before any v1 evidence is accepted.
 
-The current preview.151 contains the earlier observation tool but not
-necessarily this newer manual attestation command. This new command will
-be available only in an ISO compiled after its integration.
+`v0.1.0-preview.171` includes both `skaldr-hardware-probe` and
+`skaldr-physical-evidence` (including `--format markdown` for pasting a
+sanitized review summary alongside `RELEASE-EVIDENCE.json`).
 
 ## Vendor-neutral GPU coverage
 
